@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::{self, Issue, IssueDetail as IssueDetailData};
 use crate::app::Route;
-use crate::pages::user_story_detail::CommentSection;
+use crate::pages::user_story_detail::{CommentSection, CustomAttributesValuesSection};
 
 #[component]
 pub fn IssueList(id: i64) -> Element {
@@ -156,6 +156,8 @@ fn IssueDetailView(
             button { onclick: save, "Save" }
             button { class: "danger", onclick: delete, "Delete issue" }
         }
+        h2 { "Custom fields" }
+        CustomAttributesValuesSection { kind: "issue", project_id, resource_id: issue.id }
         CommentSection { kind: "issue", resource_id: issue.id }
     }
 }

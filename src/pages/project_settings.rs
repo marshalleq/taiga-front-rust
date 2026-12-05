@@ -7,8 +7,12 @@ pub fn ProjectSettings(id: i64) -> Element {
     let project = use_resource(move || async move { api::get_project(id).await });
     let mut members = use_resource(move || async move { api::list_memberships(id).await });
     let roles = use_resource(move || async move { api::list_roles(id).await });
-    let mut custom_attrs =
-        use_resource(move || async move { api::list_us_custom_attributes(id).await });
+    let mut us_custom_attrs =
+        use_resource(move || async move { api::list_custom_attributes("userstory", id).await });
+    let mut issue_custom_attrs =
+        use_resource(move || async move { api::list_custom_attributes("issue", id).await });
+    let mut epic_custom_attrs =
+        use_resource(move || async move { api::list_custom_attributes("epic", id).await });
     let mut webhooks = use_resource(move || async move { api::list_webhooks(id).await });
 
     rsx! {
@@ -33,18 +37,45 @@ pub fn ProjectSettings(id: i64) -> Element {
                 _ => rsx! { p { "Loading..." } },
             }
             h2 { "User story custom fields" }
-            p { class: "hint", "Task/issue/epic custom fields follow the same pattern and aren't built yet." }
-            match &*custom_attrs.read() {
+            match &*us_custom_attrs.read() {
                 Some(Ok(attrs)) => rsx! {
                     CustomAttributesSection {
+                        kind: "userstory",
                         project_id: id,
                         attrs: attrs.clone(),
-                        on_changed: move |_| { custom_attrs.restart(); },
+                        on_changed: move |_| { us_custom_attrs.restart(); },
                     }
                 },
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
+            h2 { "Issue custom fields" }
+            match &*issue_custom_attrs.read() {
+                Some(Ok(attrs)) => rsx! {
+                    CustomAttributesSection {
+                        kind: "issue",
+                        project_id: id,
+                        attrs: attrs.clone(),
+                        on_changed: move |_| { issue_custom_attrs.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+            h2 { "Epic custom fields" }
+            match &*epic_custom_attrs.read() {
+                Some(Ok(attrs)) => rsx! {
+                    CustomAttributesSection {
+                        kind: "epic",
+                        project_id: id,
+                        attrs: attrs.clone(),
+                        on_changed: move |_| { epic_custom_attrs.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+            p { class: "hint", "Task custom fields follow the same pattern but aren't built yet - there's no task detail page to attach values to." }
             h2 { "Webhooks" }
             p { class: "hint", "Delivery logs aren't shown here - use \"Test\" to check a webhook fires." }
             match &*webhooks.read() {
@@ -160,6 +191,7 @@ fn WebhookRow(webhook: Webhook, on_changed: EventHandler<()>) -> Element {
 
 #[component]
 fn CustomAttributesSection(
+    kind: &'static str,
     project_id: i64,
     attrs: Vec<CustomAttributeDef>,
     on_changed: EventHandler<()>,
@@ -174,7 +206,7 @@ fn CustomAttributesSection(
             return;
         }
         spawn(async move {
-            if api::create_us_custom_attribute(project_id, &n, &t)
+            if api::create_custom_attribute(kind, project_id, &n, &t)
                 .await
                 .is_ok()
             {
@@ -187,7 +219,7 @@ fn CustomAttributesSection(
     rsx! {
         ul { class: "custom-attribute-list",
             for a in attrs {
-                CustomAttributeRow { attr: a, on_changed }
+                CustomAttributeRow { kind, attr: a, on_changed }
             }
         }
         div { class: "add-custom-attribute",
@@ -213,11 +245,15 @@ fn CustomAttributesSection(
 }
 
 #[component]
-fn CustomAttributeRow(attr: CustomAttributeDef, on_changed: EventHandler<()>) -> Element {
+fn CustomAttributeRow(
+    kind: &'static str,
+    attr: CustomAttributeDef,
+    on_changed: EventHandler<()>,
+) -> Element {
     let id = attr.id;
     let remove = move |_| {
         spawn(async move {
-            if api::delete_us_custom_attribute(id).await.is_ok() {
+            if api::delete_custom_attribute(kind, id).await.is_ok() {
                 on_changed.call(());
             }
         });

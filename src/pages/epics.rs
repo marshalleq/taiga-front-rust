@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::{self, Epic, EpicDetail as EpicDetailData};
 use crate::app::Route;
+use crate::pages::user_story_detail::CustomAttributesValuesSection;
 
 #[component]
 pub fn EpicList(id: i64) -> Element {
@@ -128,6 +129,8 @@ fn EpicDetailView(epic: EpicDetailData, project_id: i64, on_changed: EventHandle
             button { onclick: save, "Save" }
             button { class: "danger", onclick: delete, "Delete epic" }
         }
+        h2 { "Custom fields" }
+        CustomAttributesValuesSection { kind: "epic", project_id, resource_id: epic.id }
         EpicStoriesSection { project_id, epic_id: epic.id }
     }
 }

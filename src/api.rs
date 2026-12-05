@@ -744,26 +744,39 @@ pub struct CustomAttributeDef {
     pub type_: String,
 }
 
-pub async fn list_us_custom_attributes(
-    project_id: i64,
-) -> Result<Vec<CustomAttributeDef>, ApiError> {
-    authed_get(&format!(
-        "/userstory-custom-attributes?project={project_id}"
-    ))
-    .await
+/// `kind` is one of "userstory", "task", "issue", "epic" - the singular
+/// form used by taiga-back's 4 parallel definition endpoints
+/// (`{kind}-custom-attributes`). Values live under the plural resource
+/// path instead (`{plural}/custom-attributes-values/{id}`).
+fn custom_attributes_plural(kind: &str) -> &'static str {
+    match kind {
+        "userstory" => "userstories",
+        "task" => "tasks",
+        "issue" => "issues",
+        "epic" => "epics",
+        _ => unreachable!("unknown custom attribute kind: {kind}"),
+    }
 }
 
-pub async fn create_us_custom_attribute(
+pub async fn list_custom_attributes(
+    kind: &str,
+    project_id: i64,
+) -> Result<Vec<CustomAttributeDef>, ApiError> {
+    authed_get(&format!("/{kind}-custom-attributes?project={project_id}")).await
+}
+
+pub async fn create_custom_attribute(
+    kind: &str,
     project_id: i64,
     name: &str,
     type_: &str,
 ) -> Result<CustomAttributeDef, ApiError> {
     let body = serde_json::json!({ "project": project_id, "name": name, "type": type_, "description": "" });
-    authed_post("/userstory-custom-attributes", &body).await
+    authed_post(&format!("/{kind}-custom-attributes"), &body).await
 }
 
-pub async fn delete_us_custom_attribute(id: i64) -> Result<(), ApiError> {
-    authed_delete(&format!("/userstory-custom-attributes/{id}")).await
+pub async fn delete_custom_attribute(kind: &str, id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/{kind}-custom-attributes/{id}")).await
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -772,20 +785,24 @@ pub struct CustomAttributesValues {
     pub version: i64,
 }
 
-pub async fn get_us_custom_attributes_values(
-    us_id: i64,
+pub async fn get_custom_attributes_values(
+    kind: &str,
+    resource_id: i64,
 ) -> Result<CustomAttributesValues, ApiError> {
-    authed_get(&format!("/userstories/custom-attributes-values/{us_id}")).await
+    let plural = custom_attributes_plural(kind);
+    authed_get(&format!("/{plural}/custom-attributes-values/{resource_id}")).await
 }
 
-pub async fn update_us_custom_attributes_values(
-    us_id: i64,
+pub async fn update_custom_attributes_values(
+    kind: &str,
+    resource_id: i64,
     attributes_values: serde_json::Value,
     version: i64,
 ) -> Result<CustomAttributesValues, ApiError> {
+    let plural = custom_attributes_plural(kind);
     let body = serde_json::json!({ "attributes_values": attributes_values, "version": version });
     authed_patch(
-        &format!("/userstories/custom-attributes-values/{us_id}"),
+        &format!("/{plural}/custom-attributes-values/{resource_id}"),
         &body,
     )
     .await
