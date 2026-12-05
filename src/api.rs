@@ -711,3 +711,40 @@ pub async fn update_us_custom_attributes_values(
     )
     .await
 }
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Webhook {
+    pub id: i64,
+    pub name: String,
+    pub url: String,
+    pub key: String,
+}
+
+pub async fn list_webhooks(project_id: i64) -> Result<Vec<Webhook>, ApiError> {
+    authed_get(&format!("/webhooks?project={project_id}")).await
+}
+
+pub async fn create_webhook(
+    project_id: i64,
+    name: &str,
+    url: &str,
+    key: &str,
+) -> Result<Webhook, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "name": name, "url": url, "key": key });
+    authed_post("/webhooks", &body).await
+}
+
+pub async fn delete_webhook(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/webhooks/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct WebhookLog {
+    pub status: i64,
+    pub created: String,
+}
+
+pub async fn test_webhook(id: i64) -> Result<WebhookLog, ApiError> {
+    let body = serde_json::json!({});
+    authed_post(&format!("/webhooks/{id}/test"), &body).await
+}
