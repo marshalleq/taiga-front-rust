@@ -3,6 +3,8 @@ pub mod epics;
 pub mod issues;
 pub mod kanban;
 pub mod login;
+pub mod notifications;
+pub mod profile;
 pub mod project_detail;
 pub mod projects;
 pub mod user_story_detail;

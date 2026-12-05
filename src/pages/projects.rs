@@ -9,6 +9,11 @@ pub fn Projects() -> Element {
 
     rsx! {
         div { class: "projects-page",
+            nav { class: "global-nav",
+                Link { to: Route::Profile, "Profile" }
+                " \u{b7} "
+                Link { to: Route::Notifications, "Notifications" }
+            }
             h1 { "Your projects" }
             match &*projects.read() {
                 Some(Ok(list)) => rsx! { ProjectList { projects: list.clone() } },
