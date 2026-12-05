@@ -28,3 +28,8 @@ button.danger { background: #b00020; color: #fff; border: none; border-radius: 4
 .wiki-page-list { list-style: none; padding: 0; }
 .wiki-page-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
 .wiki-editor { width: 100%; min-height: 20rem; font-family: monospace; }
+.global-nav { margin-bottom: 1rem; }
+.notification-list { list-style: none; padding: 0; }
+.notification-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+.notification-unread { font-weight: 600; background: #f0f7ff; }
+.event-type { text-transform: capitalize; }

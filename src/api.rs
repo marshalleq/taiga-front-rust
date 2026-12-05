@@ -555,3 +555,63 @@ pub async fn update_wiki_page(id: i64, content: &str) -> Result<WikiPage, ApiErr
 pub async fn delete_wiki_page(id: i64) -> Result<(), ApiError> {
     authed_delete(&format!("/wiki/{id}")).await
 }
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct UserProfile {
+    pub id: i64,
+    pub username: String,
+    pub full_name: String,
+    pub bio: String,
+}
+
+pub async fn get_my_profile() -> Result<UserProfile, ApiError> {
+    authed_get("/users/me").await
+}
+
+pub async fn update_my_profile(
+    id: i64,
+    full_name: &str,
+    bio: &str,
+) -> Result<UserProfile, ApiError> {
+    let body = serde_json::json!({ "full_name": full_name, "bio": bio });
+    authed_patch(&format!("/users/{id}"), &body).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct WebNotification {
+    pub id: i64,
+    pub event_type: String,
+    pub created: String,
+    pub read: Option<String>,
+    /// Shape varies by `event_type` (assigned/mentioned/comment/...) — not
+    /// modeled further here, this is a notification list, not per-type
+    /// rendering of every event.
+    #[serde(default)]
+    pub data: serde_json::Value,
+}
+
+pub async fn list_notifications(only_unread: bool) -> Result<Vec<WebNotification>, ApiError> {
+    let path = if only_unread {
+        "/web-notifications?only_unread=true"
+    } else {
+        "/web-notifications"
+    };
+    authed_get(path).await
+}
+
+pub async fn mark_notification_read(id: i64) -> Result<(), ApiError> {
+    let body = serde_json::json!({});
+    authed_send::<serde_json::Value>(
+        gloo_net::http::Method::PATCH,
+        &format!("/web-notifications/{id}/set-as-read"),
+        &body,
+    )
+    .await?;
+    Ok(())
+}
+
+pub async fn mark_all_notifications_read() -> Result<(), ApiError> {
+    let body = serde_json::json!({});
+    authed_post::<serde_json::Value>("/web-notifications/set-as-read", &body).await?;
+    Ok(())
+}
