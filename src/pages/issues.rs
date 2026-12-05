@@ -87,7 +87,11 @@ pub fn IssueDetail(id: i64, issue_id: i64) -> Element {
 }
 
 #[component]
-fn IssueDetailView(issue: IssueDetailData, project_id: i64, on_changed: EventHandler<()>) -> Element {
+fn IssueDetailView(
+    issue: IssueDetailData,
+    project_id: i64,
+    on_changed: EventHandler<()>,
+) -> Element {
     let nav = use_navigator();
     let project = use_resource(move || async move { api::get_project(project_id).await });
     let mut subject = use_signal(|| issue.subject.clone());

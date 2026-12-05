@@ -108,13 +108,154 @@ fn UserStoryDetailView(
             button { class: "danger", onclick: delete, "Delete story" }
         }
         TaskSection { project_id, user_story_id: story.id }
+        h2 { "Custom fields" }
+        CustomAttributesValuesSection { project_id, user_story_id: story.id }
         CommentSection { kind: "userstory", resource_id: story.id }
     }
 }
 
 #[component]
+fn CustomAttributesValuesSection(project_id: i64, user_story_id: i64) -> Element {
+    let attrs =
+        use_resource(move || async move { api::list_us_custom_attributes(project_id).await });
+    let mut values =
+        use_resource(
+            move || async move { api::get_us_custom_attributes_values(user_story_id).await },
+        );
+
+    let result = match (&*attrs.read(), &*values.read()) {
+        (Some(Ok(defs)), Some(Ok(v))) => {
+            if defs.is_empty() {
+                rsx! { p { class: "hint", "No custom fields defined for this project." } }
+            } else {
+                rsx! {
+                    CustomAttributesValuesForm {
+                        user_story_id,
+                        defs: defs.clone(),
+                        attributes_values: v.attributes_values.clone(),
+                        version: v.version,
+                        on_changed: move |_| { values.restart(); },
+                    }
+                }
+            }
+        }
+        (Some(Err(e)), _) | (_, Some(Err(e))) => rsx! { p { class: "error", "{e}" } },
+        _ => rsx! { p { "Loading..." } },
+    };
+    result
+}
+
+#[component]
+fn CustomAttributesValuesForm(
+    user_story_id: i64,
+    defs: Vec<api::CustomAttributeDef>,
+    attributes_values: serde_json::Value,
+    version: i64,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut fields = use_signal(|| {
+        let mut m = std::collections::HashMap::new();
+        for d in &defs {
+            let raw = attributes_values.get(d.id.to_string());
+            let text = match raw {
+                Some(serde_json::Value::String(s)) => s.clone(),
+                Some(serde_json::Value::Bool(b)) => b.to_string(),
+                Some(serde_json::Value::Number(n)) => n.to_string(),
+                _ => String::new(),
+            };
+            m.insert(d.id, text);
+        }
+        m
+    });
+    let mut error = use_signal(|| None::<String>);
+
+    let save = {
+        let defs = defs.clone();
+        move |_| {
+            let defs = defs.clone();
+            let current = fields();
+            spawn(async move {
+                let mut map = serde_json::Map::new();
+                for d in &defs {
+                    let text = current.get(&d.id).cloned().unwrap_or_default();
+                    let value = match d.type_.as_str() {
+                        "checkbox" => serde_json::Value::Bool(text == "true"),
+                        "number" => text
+                            .parse::<f64>()
+                            .map(|n| serde_json::json!(n))
+                            .unwrap_or(serde_json::Value::Null),
+                        _ => serde_json::Value::String(text),
+                    };
+                    map.insert(d.id.to_string(), value);
+                }
+                match api::update_us_custom_attributes_values(
+                    user_story_id,
+                    serde_json::Value::Object(map),
+                    version,
+                )
+                .await
+                {
+                    Ok(_) => on_changed.call(()),
+                    Err(e) => error.set(Some(e.0)),
+                }
+            });
+        }
+    };
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        for d in &defs {
+            CustomFieldInput {
+                key: "{d.id}",
+                def: d.clone(),
+                value: fields().get(&d.id).cloned().unwrap_or_default(),
+                on_input: move |(id, v)| { fields.write().insert(id, v); },
+            }
+        }
+        div { class: "actions",
+            button { onclick: save, "Save custom fields" }
+        }
+    }
+}
+
+#[component]
+fn CustomFieldInput(
+    def: api::CustomAttributeDef,
+    value: String,
+    on_input: EventHandler<(i64, String)>,
+) -> Element {
+    let id = def.id;
+    rsx! {
+        div { class: "field",
+            label { "{def.name}" }
+            if def.type_ == "checkbox" {
+                input {
+                    r#type: "checkbox",
+                    checked: value == "true",
+                    onchange: move |e| on_input.call((id, e.checked().to_string())),
+                }
+            } else if def.type_ == "multiline" || def.type_ == "richtext" {
+                textarea {
+                    value: "{value}",
+                    oninput: move |e| on_input.call((id, e.value())),
+                }
+            } else {
+                input {
+                    r#type: if def.type_ == "date" { "date" } else if def.type_ == "number" { "number" } else if def.type_ == "url" { "url" } else { "text" },
+                    value: "{value}",
+                    oninput: move |e| on_input.call((id, e.value())),
+                }
+            }
+        }
+    }
+}
+
+#[component]
 fn TaskSection(project_id: i64, user_story_id: i64) -> Element {
-    let mut tasks = use_resource(move || async move { api::list_tasks_for_story(user_story_id).await });
+    let mut tasks =
+        use_resource(move || async move { api::list_tasks_for_story(user_story_id).await });
     let mut new_subject = use_signal(String::new);
 
     let add_task = move |_| {
@@ -191,7 +332,8 @@ fn TaskRow(task: Task, on_changed: EventHandler<()>) -> Element {
 
 #[component]
 pub fn CommentSection(kind: &'static str, resource_id: i64) -> Element {
-    let mut comments = use_resource(move || async move { api::list_comments(kind, resource_id).await });
+    let mut comments =
+        use_resource(move || async move { api::list_comments(kind, resource_id).await });
     let mut new_comment = use_signal(String::new);
 
     let add_comment = move |_| {
