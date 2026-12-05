@@ -6,3 +6,4 @@ pub mod login;
 pub mod project_detail;
 pub mod projects;
 pub mod user_story_detail;
+pub mod wiki;

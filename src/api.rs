@@ -520,3 +520,38 @@ pub async fn unlink_epic_from_story(epic_id: i64, user_story_id: i64) -> Result<
     ))
     .await
 }
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct WikiPage {
+    pub id: i64,
+    pub slug: String,
+    pub content: String,
+    pub html: String,
+    pub version: i64,
+}
+
+pub async fn list_wiki_pages(project_id: i64) -> Result<Vec<WikiPage>, ApiError> {
+    authed_get(&format!("/wiki?project={project_id}")).await
+}
+
+pub async fn get_wiki_page(id: i64) -> Result<WikiPage, ApiError> {
+    authed_get(&format!("/wiki/{id}")).await
+}
+
+pub async fn create_wiki_page(
+    project_id: i64,
+    slug: &str,
+    content: &str,
+) -> Result<WikiPage, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "slug": slug, "content": content });
+    authed_post("/wiki", &body).await
+}
+
+pub async fn update_wiki_page(id: i64, content: &str) -> Result<WikiPage, ApiError> {
+    let body = serde_json::json!({ "content": content });
+    authed_patch(&format!("/wiki/{id}"), &body).await
+}
+
+pub async fn delete_wiki_page(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/wiki/{id}")).await
+}
