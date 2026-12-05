@@ -201,6 +201,33 @@ async fn authed_delete(path: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Like `authed_send`, but the body is multipart `FormData` (for a real
+/// file upload) instead of JSON - the browser sets the multipart
+/// `Content-Type` boundary itself, so no header is set here.
+async fn authed_upload<T: serde::de::DeserializeOwned>(
+    method: gloo_net::http::Method,
+    path: &str,
+    form: web_sys::FormData,
+) -> Result<T, ApiError> {
+    let token = stored_token().ok_or_else(|| ApiError("not logged in".to_string()))?;
+    let req = gloo_net::http::RequestBuilder::new(&format!("{}{}", api_base(), path))
+        .method(method)
+        .header("Authorization", &format!("Bearer {}", token))
+        .body(form)
+        .map_err(|e| ApiError(e.to_string()))?;
+    let resp = req.send().await.map_err(|e| ApiError(e.to_string()))?;
+
+    if resp.status() == 401 {
+        clear_token();
+        return Err(ApiError("session expired, please log in again".to_string()));
+    }
+    if !resp.ok() {
+        return Err(ApiError(format!("Request failed ({})", resp.status())));
+    }
+
+    resp.json().await.map_err(|e| ApiError(e.to_string()))
+}
+
 pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
     authed_get("/projects?member=me").await
 }
@@ -781,4 +808,63 @@ pub struct WebhookLog {
 pub async fn test_webhook(id: i64) -> Result<WebhookLog, ApiError> {
     let body = serde_json::json!({});
     authed_post(&format!("/webhooks/{id}/test"), &body).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Attachment {
+    pub id: i64,
+    pub name: String,
+    pub size: i64,
+    pub url: String,
+    pub description: String,
+}
+
+pub async fn list_us_attachments(
+    project_id: i64,
+    user_story_id: i64,
+) -> Result<Vec<Attachment>, ApiError> {
+    authed_get(&format!(
+        "/userstories/attachments?project={project_id}&object_id={user_story_id}"
+    ))
+    .await
+}
+
+pub async fn delete_us_attachment(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/userstories/attachments/{id}")).await
+}
+
+/// Uploads a file as a user story attachment. `taiga-back` sets the
+/// resource's `content_type` from which per-type endpoint is hit
+/// (`userstories/attachments` here) - the client only sends `project`,
+/// `object_id` and the file itself, as multipart form data (required
+/// since `attached_file` is a real file upload, not JSON).
+pub async fn upload_us_attachment(
+    project_id: i64,
+    user_story_id: i64,
+    file_name: &str,
+    content_type: &str,
+    bytes: &[u8],
+) -> Result<Attachment, ApiError> {
+    let array = js_sys::Uint8Array::from(bytes);
+    let parts = js_sys::Array::new();
+    parts.push(&array);
+    let blob_opts = web_sys::BlobPropertyBag::new();
+    blob_opts.set_type(content_type);
+    let blob = web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &blob_opts)
+        .map_err(|e| ApiError(format!("{e:?}")))?;
+
+    let form = web_sys::FormData::new().map_err(|e| ApiError(format!("{e:?}")))?;
+    form.append_with_str("project", &project_id.to_string())
+        .map_err(|e| ApiError(format!("{e:?}")))?;
+    form.append_with_str("object_id", &user_story_id.to_string())
+        .map_err(|e| ApiError(format!("{e:?}")))?;
+    form.append_with_blob_and_filename("attached_file", &blob, file_name)
+        .map_err(|e| ApiError(format!("{e:?}")))?;
+
+    authed_upload(
+        gloo_net::http::Method::POST,
+        "/userstories/attachments",
+        form,
+    )
+    .await
 }

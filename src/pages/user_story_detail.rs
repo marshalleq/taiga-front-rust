@@ -110,7 +110,97 @@ fn UserStoryDetailView(
         TaskSection { project_id, user_story_id: story.id }
         h2 { "Custom fields" }
         CustomAttributesValuesSection { project_id, user_story_id: story.id }
+        h2 { "Attachments" }
+        AttachmentsSection { project_id, user_story_id: story.id }
         CommentSection { kind: "userstory", resource_id: story.id }
+    }
+}
+
+#[component]
+fn AttachmentsSection(project_id: i64, user_story_id: i64) -> Element {
+    let mut attachments =
+        use_resource(
+            move || async move { api::list_us_attachments(project_id, user_story_id).await },
+        );
+    let mut error = use_signal(|| None::<String>);
+
+    let on_file_change = move |e: FormEvent| {
+        let files = e.files();
+        let Some(file) = files.into_iter().next() else {
+            return;
+        };
+        spawn(async move {
+            let content_type = file.content_type().unwrap_or_default();
+            let name = file.name();
+            match file.read_bytes().await {
+                Ok(bytes) => {
+                    match api::upload_us_attachment(
+                        project_id,
+                        user_story_id,
+                        &name,
+                        &content_type,
+                        &bytes,
+                    )
+                    .await
+                    {
+                        Ok(_) => attachments.restart(),
+                        Err(e) => error.set(Some(e.0)),
+                    }
+                }
+                Err(e) => error.set(Some(e.to_string())),
+            }
+        });
+    };
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        match &*attachments.read() {
+            Some(Ok(list)) => rsx! {
+                AttachmentList {
+                    attachments: list.clone(),
+                    on_changed: move |_| { attachments.restart(); },
+                }
+            },
+            Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+            None => rsx! { p { "Loading..." } },
+        }
+        input { r#type: "file", onchange: on_file_change }
+    }
+}
+
+#[component]
+fn AttachmentList(attachments: Vec<api::Attachment>, on_changed: EventHandler<()>) -> Element {
+    if attachments.is_empty() {
+        return rsx! { p { class: "hint", "No attachments yet." } };
+    }
+    rsx! {
+        ul { class: "attachment-list",
+            for a in attachments {
+                AttachmentRow { attachment: a, on_changed }
+            }
+        }
+    }
+}
+
+#[component]
+fn AttachmentRow(attachment: api::Attachment, on_changed: EventHandler<()>) -> Element {
+    let id = attachment.id;
+    let remove = move |_| {
+        spawn(async move {
+            if api::delete_us_attachment(id).await.is_ok() {
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            a { href: "{attachment.url}", target: "_blank", "{attachment.name}" }
+            span { class: "hint", " ({attachment.size} bytes)" }
+            button { class: "danger", onclick: remove, "Remove" }
+        }
     }
 }
 
