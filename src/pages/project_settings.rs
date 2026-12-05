@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 
-use crate::api::{self, CustomAttributeDef, MembershipDetail, ProjectDetail, Role, Webhook};
+use crate::api::{
+    self, CustomAttributeDef, MembershipDetail, NamedStatus, ProjectDetail, Role, Webhook,
+};
 
 #[component]
 pub fn ProjectSettings(id: i64) -> Element {
@@ -76,6 +78,7 @@ pub fn ProjectSettings(id: i64) -> Element {
                 None => rsx! { p { "Loading..." } },
             }
             p { class: "hint", "Task custom fields follow the same pattern but aren't built yet - there's no task detail page to attach values to." }
+            AdminLookupListsSection { project_id: id }
             h2 { "Webhooks" }
             p { class: "hint", "Delivery logs aren't shown here - use \"Test\" to check a webhook fires." }
             match &*webhooks.read() {
@@ -184,6 +187,250 @@ fn WebhookRow(webhook: Webhook, on_changed: EventHandler<()>) -> Element {
                 span { class: "hint", " \u{2014} {s}" }
             }
             button { onclick: test, "Test" }
+            button { class: "danger", onclick: remove, "Remove" }
+        }
+    }
+}
+
+/// The 8 project-scoped lookup lists `taiga-back` exposes as plain CRUD
+/// resources (4 status kinds + priority/severity/issue-type share one
+/// `{name, color}` shape; points is `{name, value}`, no color). Each owns
+/// its own resource so one list's add/remove doesn't refetch the others.
+#[component]
+fn AdminLookupListsSection(project_id: i64) -> Element {
+    let mut us_statuses =
+        use_resource(
+            move || async move { api::list_lookup("userstory-statuses", project_id).await },
+        );
+    let mut task_statuses =
+        use_resource(move || async move { api::list_lookup("task-statuses", project_id).await });
+    let mut issue_statuses =
+        use_resource(move || async move { api::list_lookup("issue-statuses", project_id).await });
+    let mut epic_statuses =
+        use_resource(move || async move { api::list_lookup("epic-statuses", project_id).await });
+    let mut priorities =
+        use_resource(move || async move { api::list_lookup("priorities", project_id).await });
+    let mut severities =
+        use_resource(move || async move { api::list_lookup("severities", project_id).await });
+    let mut issue_types =
+        use_resource(move || async move { api::list_lookup("issue-types", project_id).await });
+    let mut points = use_resource(move || async move { api::list_points(project_id).await });
+
+    rsx! {
+        h2 { "Lookup lists" }
+        p { class: "hint", "New entries are added at the end - reordering and editing an existing entry aren't built." }
+        h3 { "User story statuses" }
+        LookupListView {
+            path: "userstory-statuses",
+            project_id,
+            items: us_statuses.read().clone(),
+            on_changed: move |_| { us_statuses.restart(); },
+        }
+        h3 { "Task statuses" }
+        LookupListView {
+            path: "task-statuses",
+            project_id,
+            items: task_statuses.read().clone(),
+            on_changed: move |_| { task_statuses.restart(); },
+        }
+        h3 { "Issue statuses" }
+        LookupListView {
+            path: "issue-statuses",
+            project_id,
+            items: issue_statuses.read().clone(),
+            on_changed: move |_| { issue_statuses.restart(); },
+        }
+        h3 { "Epic statuses" }
+        LookupListView {
+            path: "epic-statuses",
+            project_id,
+            items: epic_statuses.read().clone(),
+            on_changed: move |_| { epic_statuses.restart(); },
+        }
+        h3 { "Priorities" }
+        LookupListView {
+            path: "priorities",
+            project_id,
+            items: priorities.read().clone(),
+            on_changed: move |_| { priorities.restart(); },
+        }
+        h3 { "Severities" }
+        LookupListView {
+            path: "severities",
+            project_id,
+            items: severities.read().clone(),
+            on_changed: move |_| { severities.restart(); },
+        }
+        h3 { "Issue types" }
+        LookupListView {
+            path: "issue-types",
+            project_id,
+            items: issue_types.read().clone(),
+            on_changed: move |_| { issue_types.restart(); },
+        }
+        h3 { "Points" }
+        match &*points.read() {
+            Some(Ok(list)) => rsx! {
+                PointsSection {
+                    project_id,
+                    points: list.clone(),
+                    on_changed: move |_| { points.restart(); },
+                }
+            },
+            Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+            None => rsx! { p { "Loading..." } },
+        }
+    }
+}
+
+#[component]
+fn LookupListView(
+    path: &'static str,
+    project_id: i64,
+    items: Option<Result<Vec<NamedStatus>, api::ApiError>>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    match items {
+        Some(Ok(list)) => rsx! {
+            LookupListSection { path, project_id, items: list, on_changed }
+        },
+        Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+        None => rsx! { p { "Loading..." } },
+    }
+}
+
+#[component]
+fn LookupListSection(
+    path: &'static str,
+    project_id: i64,
+    items: Vec<NamedStatus>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut name = use_signal(String::new);
+    let mut color = use_signal(|| "#999999".to_string());
+
+    let add = move |_| {
+        let n = name();
+        let c = color();
+        if n.trim().is_empty() {
+            return;
+        }
+        spawn(async move {
+            if api::create_lookup(path, project_id, &n, &c).await.is_ok() {
+                name.set(String::new());
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        ul { class: "custom-attribute-list",
+            for item in items {
+                LookupRow { path, item, on_changed }
+            }
+        }
+        div { class: "add-custom-attribute",
+            input {
+                placeholder: "Name",
+                value: "{name}",
+                oninput: move |e| name.set(e.value()),
+            }
+            input {
+                r#type: "color",
+                value: "{color}",
+                oninput: move |e| color.set(e.value()),
+            }
+            button { onclick: add, "Add" }
+        }
+    }
+}
+
+#[component]
+fn LookupRow(path: &'static str, item: NamedStatus, on_changed: EventHandler<()>) -> Element {
+    let id = item.id;
+    let remove = move |_| {
+        spawn(async move {
+            if api::delete_lookup(path, id).await.is_ok() {
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            span { style: "display:inline-block;width:0.8rem;height:0.8rem;border-radius:50%;background:{api::safe_css_color(&item.color)};margin-right:0.4rem;" }
+            "{item.name}"
+            if item.is_closed {
+                " (closed)"
+            }
+            button { class: "danger", onclick: remove, "Remove" }
+        }
+    }
+}
+
+#[component]
+fn PointsSection(
+    project_id: i64,
+    points: Vec<api::PointsDef>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut name = use_signal(String::new);
+    let mut value = use_signal(String::new);
+
+    let add = move |_| {
+        let n = name();
+        if n.trim().is_empty() {
+            return;
+        }
+        let v = value().trim().parse::<f64>().ok();
+        spawn(async move {
+            if api::create_points(project_id, &n, v).await.is_ok() {
+                name.set(String::new());
+                value.set(String::new());
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        ul { class: "custom-attribute-list",
+            for p in points {
+                PointsRow { point: p, on_changed }
+            }
+        }
+        div { class: "add-custom-attribute",
+            input {
+                placeholder: "Name (e.g. ?, 1, 2, XL)",
+                value: "{name}",
+                oninput: move |e| name.set(e.value()),
+            }
+            input {
+                placeholder: "Value (optional)",
+                value: "{value}",
+                oninput: move |e| value.set(e.value()),
+            }
+            button { onclick: add, "Add" }
+        }
+    }
+}
+
+#[component]
+fn PointsRow(point: api::PointsDef, on_changed: EventHandler<()>) -> Element {
+    let id = point.id;
+    let remove = move |_| {
+        spawn(async move {
+            if api::delete_lookup("points", id).await.is_ok() {
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            "{point.name}"
+            if let Some(v) = point.value {
+                " (" "{v}" ")"
+            }
             button { class: "danger", onclick: remove, "Remove" }
         }
     }
