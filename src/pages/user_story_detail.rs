@@ -131,13 +131,15 @@ fn UserStoryDetailView(
         }
         TaskSection { project_id, user_story_id: story.id }
         h2 { "Custom fields" }
-        CustomAttributesValuesSection { project_id, user_story_id: story.id }
+        CustomAttributesValuesSection { kind: "userstory", project_id, resource_id: story.id }
         h2 { "Attachments" }
         AttachmentsSection { project_id, user_story_id: story.id }
         CommentSection { kind: "userstory", resource_id: story.id }
     }
 }
 
+/// `kind` is one of "userstory", "issue", "epic" - "task" is left out
+/// since there's no task detail page yet to attach a values form to.
 #[component]
 fn AttachmentsSection(project_id: i64, user_story_id: i64) -> Element {
     let mut attachments =
@@ -227,12 +229,16 @@ fn AttachmentRow(attachment: api::Attachment, on_changed: EventHandler<()>) -> E
 }
 
 #[component]
-fn CustomAttributesValuesSection(project_id: i64, user_story_id: i64) -> Element {
+pub fn CustomAttributesValuesSection(
+    kind: &'static str,
+    project_id: i64,
+    resource_id: i64,
+) -> Element {
     let attrs =
-        use_resource(move || async move { api::list_us_custom_attributes(project_id).await });
+        use_resource(move || async move { api::list_custom_attributes(kind, project_id).await });
     let mut values =
         use_resource(
-            move || async move { api::get_us_custom_attributes_values(user_story_id).await },
+            move || async move { api::get_custom_attributes_values(kind, resource_id).await },
         );
 
     let result = match (&*attrs.read(), &*values.read()) {
@@ -242,7 +248,8 @@ fn CustomAttributesValuesSection(project_id: i64, user_story_id: i64) -> Element
             } else {
                 rsx! {
                     CustomAttributesValuesForm {
-                        user_story_id,
+                        kind,
+                        resource_id,
                         defs: defs.clone(),
                         attributes_values: v.attributes_values.clone(),
                         version: v.version,
@@ -259,7 +266,8 @@ fn CustomAttributesValuesSection(project_id: i64, user_story_id: i64) -> Element
 
 #[component]
 fn CustomAttributesValuesForm(
-    user_story_id: i64,
+    kind: &'static str,
+    resource_id: i64,
     defs: Vec<api::CustomAttributeDef>,
     attributes_values: serde_json::Value,
     version: i64,
@@ -300,8 +308,9 @@ fn CustomAttributesValuesForm(
                     };
                     map.insert(d.id.to_string(), value);
                 }
-                match api::update_us_custom_attributes_values(
-                    user_story_id,
+                match api::update_custom_attributes_values(
+                    kind,
+                    resource_id,
                     serde_json::Value::Object(map),
                     version,
                 )
