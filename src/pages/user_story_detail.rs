@@ -129,6 +129,13 @@ fn UserStoryDetailView(
             button { onclick: save, "Save" }
             button { class: "danger", onclick: delete, "Delete story" }
         }
+        h2 { "Points" }
+        RolePointsSection {
+            project_id,
+            story_id: story.id,
+            points: story.points.clone(),
+            on_changed,
+        }
         TaskSection { project_id, user_story_id: story.id }
         h2 { "Custom fields" }
         CustomAttributesValuesSection { kind: "userstory", project_id, resource_id: story.id }
@@ -136,6 +143,95 @@ fn UserStoryDetailView(
         AttachmentsSection { project_id, user_story_id: story.id }
         CommentSection { kind: "userstory", resource_id: story.id }
         HistorySection { kind: "userstory", resource_id: story.id }
+    }
+}
+
+/// `points` is `{role_id: points_id}`, one entry per computable role
+/// (taiga-back auto-creates a `RolePoints` row for each on first save).
+/// Each dropdown PATCHes just its own `{role_id: points_id}` entry -
+/// taiga-back's role-points save loop only touches the roles present in
+/// the submitted dict, leaving every other role's estimate untouched.
+#[component]
+fn RolePointsSection(
+    project_id: i64,
+    story_id: i64,
+    points: std::collections::HashMap<String, Option<i64>>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let roles = use_resource(move || async move { api::list_role_details(project_id).await });
+    let point_defs = use_resource(move || async move { api::list_points(project_id).await });
+
+    if points.is_empty() {
+        return rsx! { p { class: "hint", "No computable roles on this project." } };
+    }
+
+    let roles_val = roles.read().clone();
+    let point_defs_val = point_defs.read().clone();
+    match (&roles_val, &point_defs_val) {
+        (Some(Ok(role_list)), Some(Ok(defs))) => rsx! {
+            ul { class: "role-points-list",
+                for (role_id , points_id) in points {
+                    RolePointsRow {
+                        story_id,
+                        role_id: role_id.parse::<i64>().unwrap_or_default(),
+                        role_name: role_list
+                            .iter()
+                            .find(|r| r.id.to_string() == role_id)
+                            .map(|r| r.name.clone())
+                            .unwrap_or(role_id),
+                        current: points_id,
+                        options: defs.clone(),
+                        on_changed,
+                    }
+                }
+            }
+        },
+        (Some(Err(e)), _) | (_, Some(Err(e))) => rsx! { p { class: "error", "{e}" } },
+        _ => rsx! { p { "Loading..." } },
+    }
+}
+
+#[component]
+fn RolePointsRow(
+    story_id: i64,
+    role_id: i64,
+    role_name: String,
+    current: Option<i64>,
+    options: Vec<api::PointsDef>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut error = use_signal(|| None::<String>);
+
+    let pick = move |e: Event<FormData>| {
+        let Ok(points_id) = e.value().parse::<i64>() else {
+            return;
+        };
+        spawn(async move {
+            let patch = serde_json::json!({ "points": { role_id.to_string(): points_id } });
+            match api::update_user_story(story_id, patch).await {
+                Ok(_) => on_changed.call(()),
+                Err(err) => error.set(Some(err.0)),
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            label { "{role_name}" }
+            if let Some(e) = error() {
+                span { class: "error", " {e}" }
+            }
+            select {
+                onchange: pick,
+                for opt in options {
+                    option {
+                        value: "{opt.id}",
+                        selected: current == Some(opt.id),
+                        "{opt.name}"
+                    }
+                }
+            }
+        }
     }
 }
 
