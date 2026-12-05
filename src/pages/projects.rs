@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::{self, Project};
+use crate::app::Route;
 
 #[component]
 pub fn Projects() -> Element {
@@ -27,7 +28,9 @@ fn ProjectList(projects: Vec<Project>) -> Element {
         ul { class: "project-list",
             for p in projects {
                 li {
-                    strong { "{p.name}" }
+                    Link { to: Route::ProjectDetail { id: p.id },
+                        strong { "{p.name}" }
+                    }
                     p { "{p.description}" }
                 }
             }

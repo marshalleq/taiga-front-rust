@@ -9,15 +9,21 @@ changes, no new server: today this ships only as a web SPA, same shape as the
 app it replaces — see "Why Dioxus" below for why it's not locked to staying
 that way.
 
-## Status: early scaffold (phase 0)
+## Status: Phase 1 — read-heavy core
 
 Working today:
 - Login against a real `taiga-back` (`POST /api/v1/auth`), token kept in `localStorage`.
-- A protected `/projects` page listing the logged-in user's projects (`GET /api/v1/projects?member=me`).
+- Projects list, project detail (members), backlog (sprints + unscheduled stories), kanban board (columns from the project's own `us_statuses`), and issue list/detail — all read-only.
 - Runtime-configurable API URL via `TAIGA_API_URL` (same `conf.json` pattern as `taiga-front`, so the same image works against any backend).
 - Full CI: `cargo check` + `clippy -D warnings`, Docker build, smoke test, Trivy-gated (`anchore/scan-action`, high+, fixable only), weekly rebuild, GHCR publish — mirrors every other repo in this org.
 
-Not done: everything else in Taiga's UI, and no mobile build. See `PLAN.md`.
+Not done: any write path, wiki, admin/settings, profile/notifications, a mobile build. See `PLAN.md`.
+
+Phase 1's JSON shapes (project detail, user stories, milestones, issues) were
+taken from reading `taiga-back`'s actual serializers, not from a live request —
+there was no running `taiga-back` or browser available to click through this
+in this session. Treat it as compile-and-build verified, not UI-verified,
+until someone has clicked through it against a real backend.
 
 ## Running it locally
 
