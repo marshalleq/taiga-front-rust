@@ -16,12 +16,13 @@ Working today:
 - Every core project nav tab from the real AngularJS app: Timeline, Epics, Backlog, Kanban, Issues, Wiki — plus the Taskboard (per-sprint task view, reached from a Backlog sprint row).
 - Full CRUD + comments on user stories, tasks and issues. Drag-and-drop on Kanban (column = status) and Backlog (reorder) and Taskboard (column = status).
 - Wiki: list, view, create, edit, delete.
-- Profile (view/edit name, bio) and notifications (list, mark read).
-- Project settings: name/description, members (invite/remove, role picker), user story custom fields (admin-defined; task/issue/epic follow the same backend pattern but aren't duplicated yet), webhooks (add/remove/test).
+- Profile (view/edit name, bio, lang, theme, timezone) and notifications (list, mark read).
+- Project settings: name/description, members (invite/remove, role picker), user story/issue/epic custom fields (admin-defined, OCC-versioned values — task custom fields are out, since there's no task detail page to attach a values form to), webhooks (add/remove/test).
+- Attachments (multipart upload) and tags on user stories.
 - Runtime-configurable API URL via `TAIGA_API_URL` (same `conf.json` pattern as `taiga-front`, so the same image works against any backend).
 - Full CI: `cargo check` + `clippy -D warnings`, Docker build, smoke test, Trivy-gated (`anchore/scan-action`, high+, fixable only), weekly rebuild, GHCR publish — mirrors every other repo in this org.
 
-Not done, deliberately or still open — see `PLAN.md`'s Phase 4 checklist for the full, risk-ordered list (attachments, points/estimation, swimlanes, tags, the admin lookup-list editors, roles admin, user settings, and more). The GitHub/Jira/Trello/Pivotal importers are a deliberate product-scope deferral, not a gap: they carry a real history of secret-leak CVEs, and whether to carry that surface forward at all is a decision still pending.
+Not done, deliberately or still open — see `PLAN.md`'s Phase 4 checklist for the full, risk-ordered list (points/estimation, swimlanes, task custom fields, the admin lookup-list editors, roles admin, and more). The GitHub/Jira/Trello/Pivotal importers are a deliberate product-scope deferral, not a gap: they carry a real history of secret-leak CVEs, and whether to carry that surface forward at all is a decision still pending.
 
 Every request shape (required/optional fields, how `comment` added to a PATCH becomes a history entry, how `backlog_order`/`kanban_order`/taskboard `status` reorder or move server-side, which custom-attribute-values resource enforces `version` and which doesn't) was taken from reading `taiga-back`'s actual serializers, viewsets and services — not from a live request, since no running `taiga-back` or browser was available in any session so far. Treat it as compile-and-build verified (`cargo check`, `clippy -D warnings`, a Docker build, and the smoke test all pass), not UI-verified, until someone has clicked through it against a real backend.
 
