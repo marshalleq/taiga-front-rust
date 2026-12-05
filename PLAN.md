@@ -106,19 +106,28 @@ Done this phase:
   values form to.
 - **User settings** (lang/theme/timezone self-edit, free-form server-validated
   fields with no enumerated-choices endpoint).
+- **The admin "values" editors** (`app/partials/admin/admin-project-values-*`):
+  add/remove on the 8 status/points/priority/severity/type lookup lists
+  (`userstory-statuses`, `task-statuses`, `issue-statuses`, `epic-statuses`,
+  `priorities`, `severities`, `issue-types`, `points`). Editing an existing
+  row's fields and reordering aren't built. Tags aren't a project-scoped
+  lookup list server-side (just a free string on each item), so there's
+  nothing to CRUD there.
+- **Roles admin** (`admin-roles.jade`) — editing an existing role's member
+  permission checkboxes via `PATCH /roles/{id}`
+  (`MEMBERS_PERMISSIONS`/`permissions/choices.py`, a code constant safe to
+  mirror client-side). Adding/removing a role itself isn't built.
+  `ADMINS_PERMISSIONS` (project/member/role admin) aren't assignable per-role
+  at all server-side, so there's no gap there.
 
 Still missing, roughly most- to least- likely to matter day-to-day:
-- **Points/estimation, swimlanes** — left out explicitly since Phase 2, still
-  open (points needs the project's per-role points lookup list, not yet
-  modeled; swimlanes is a genuine Kanban layout change).
+- **Points/estimation, swimlanes** — left out explicitly since Phase 2.
+  The project-level Points *definitions* list is now admin-editable (above),
+  but per-role story-point estimation itself (the `RolePoints` junction
+  table - assigning a point value per role when editing a user story) isn't
+  built; swimlanes is a genuine Kanban layout change, also still open.
 - **Task custom fields** — blocked on a task detail page existing; today
   tasks are inline rows only (on the user story page and the taskboard).
-- **The admin "values" editors** (`app/partials/admin/admin-project-values-*`):
-  CRUD on the status/points/priority/severity/type/tag lookup lists
-  themselves (today's admin page only lets you view them, not edit the
-  lists — see `ProjectDetail.*_statuses` etc. in `src/api.rs`).
-- **Roles admin** (`admin-roles.jade`) — editing role permissions, not just
-  assigning a member's existing role (already done).
 - **Project profile/privacy** (`admin-project-profile`,
   `admin-project-restrictions`, `admin-project-default-values`,
   `admin-project-change-owner`) — public/private toggle, ownership transfer,
