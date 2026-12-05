@@ -16,6 +16,7 @@ pub fn ProjectSettings(id: i64) -> Element {
     let mut epic_custom_attrs =
         use_resource(move || async move { api::list_custom_attributes("epic", id).await });
     let mut webhooks = use_resource(move || async move { api::list_webhooks(id).await });
+    let mut role_details = use_resource(move || async move { api::list_role_details(id).await });
 
     rsx! {
         div { class: "project-settings-page",
@@ -92,6 +93,80 @@ pub fn ProjectSettings(id: i64) -> Element {
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
+            h2 { "Roles" }
+            p { class: "hint", "Adding/removing a role, and admin-only permissions (project/member/role admin), aren't built here - only editing an existing role's member-facing permissions." }
+            match &*role_details.read() {
+                Some(Ok(list)) => rsx! {
+                    RolesSection {
+                        roles: list.clone(),
+                        on_changed: move |_| { role_details.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+        }
+    }
+}
+
+#[component]
+fn RolesSection(roles: Vec<api::RoleDetail>, on_changed: EventHandler<()>) -> Element {
+    rsx! {
+        for role in roles {
+            RoleRow { key: "{role.id}", role, on_changed }
+        }
+    }
+}
+
+#[component]
+fn RoleRow(role: api::RoleDetail, on_changed: EventHandler<()>) -> Element {
+    let role_id = role.id;
+    let mut permissions = use_signal(|| {
+        role.permissions
+            .iter()
+            .cloned()
+            .collect::<std::collections::HashSet<_>>()
+    });
+    let mut error = use_signal(|| None::<String>);
+
+    let save = move |_| {
+        let perms: Vec<String> = permissions().into_iter().collect();
+        spawn(async move {
+            match api::update_role_permissions(role_id, perms).await {
+                Ok(_) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        div { class: "role-editor",
+            h3 { "{role.name}" }
+            if let Some(e) = error() {
+                p { class: "error", "{e}" }
+            }
+            div { class: "role-permission-grid",
+                for (key , label) in api::MEMBER_PERMISSIONS {
+                    label { class: "role-permission",
+                        input {
+                            r#type: "checkbox",
+                            checked: permissions().contains(*key),
+                            onchange: {
+                                let key = key.to_string();
+                                move |e: FormEvent| {
+                                    if e.checked() {
+                                        permissions.write().insert(key.clone());
+                                    } else {
+                                        permissions.write().remove(&key);
+                                    }
+                                }
+                            },
+                        }
+                        " {label}"
+                    }
+                }
+            }
+            button { onclick: save, "Save {role.name}" }
         }
     }
 }
