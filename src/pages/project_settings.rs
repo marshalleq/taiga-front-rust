@@ -6,7 +6,7 @@ use crate::api::{
 
 #[component]
 pub fn ProjectSettings(id: i64) -> Element {
-    let project = use_resource(move || async move { api::get_project(id).await });
+    let mut project = use_resource(move || async move { api::get_project(id).await });
     let mut members = use_resource(move || async move { api::list_memberships(id).await });
     let roles = use_resource(move || async move { api::list_roles(id).await });
     let mut us_custom_attrs =
@@ -23,6 +23,18 @@ pub fn ProjectSettings(id: i64) -> Element {
             h1 { "Project settings" }
             match &*project.read() {
                 Some(Ok(p)) => rsx! { SettingsForm { project: p.clone() } },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+            h2 { "Profile & privacy" }
+            p { class: "hint", "Ownership transfer isn't built here - it's an email-token round trip (transfer_start/transfer_accept), not a plain form." }
+            match &*project.read() {
+                Some(Ok(p)) => rsx! {
+                    ProjectProfileSection {
+                        project: p.clone(),
+                        on_changed: move |_| { project.restart(); },
+                    }
+                },
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
@@ -626,6 +638,175 @@ fn SettingsForm(project: ProjectDetail) -> Element {
         }
         div { class: "actions",
             button { onclick: save, "Save" }
+        }
+    }
+}
+
+#[component]
+fn ProjectProfileSection(project: ProjectDetail, on_changed: EventHandler<()>) -> Element {
+    let id = project.id;
+    let mut is_private = use_signal(|| project.is_private);
+    let mut is_looking_for_people = use_signal(|| project.is_looking_for_people);
+    let mut looking_for_people_note = use_signal(|| project.looking_for_people_note.clone());
+    let mut error = use_signal(|| None::<String>);
+
+    let save_privacy = move |_| {
+        let private = is_private();
+        let looking = is_looking_for_people();
+        let note = looking_for_people_note();
+        spawn(async move {
+            match api::update_project_privacy(id, private, looking, &note).await {
+                Ok(_) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    let points = use_resource(move || async move { api::list_points(id).await });
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        div { class: "field",
+            label {
+                input {
+                    r#type: "checkbox",
+                    checked: is_private(),
+                    onchange: move |e| is_private.set(e.checked()),
+                }
+                " Private project"
+            }
+        }
+        div { class: "field",
+            label {
+                input {
+                    r#type: "checkbox",
+                    checked: is_looking_for_people(),
+                    onchange: move |e| is_looking_for_people.set(e.checked()),
+                }
+                " Looking for people"
+            }
+        }
+        div { class: "field",
+            label { "Looking-for-people note" }
+            textarea {
+                value: "{looking_for_people_note}",
+                oninput: move |e| looking_for_people_note.set(e.value()),
+            }
+        }
+        div { class: "actions",
+            button { onclick: save_privacy, "Save privacy settings" }
+        }
+        h3 { "Default values for new items" }
+        match &*points.read() {
+            Some(Ok(points_list)) => rsx! {
+                ProjectDefaultsSection { id, project: project.clone(), points: points_list.clone(), on_changed }
+            },
+            Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+            None => rsx! { p { "Loading..." } },
+        }
+    }
+}
+
+#[component]
+fn ProjectDefaultsSection(
+    id: i64,
+    project: ProjectDetail,
+    points: Vec<api::PointsDef>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut error = use_signal(|| None::<String>);
+
+    let save = move |field: &'static str, value: Option<i64>| {
+        spawn(async move {
+            let body = serde_json::json!({ field: value });
+            match api::update_project_defaults(id, body).await {
+                Ok(_) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        DefaultSelect {
+            label: "Default epic status",
+            options: project.epic_statuses.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_epic_status,
+            on_pick: move |v| save("default_epic_status", v),
+        }
+        DefaultSelect {
+            label: "Default user story status",
+            options: project.us_statuses.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_us_status,
+            on_pick: move |v| save("default_us_status", v),
+        }
+        DefaultSelect {
+            label: "Default points",
+            options: points.iter().map(|p| (p.id, p.name.clone())).collect(),
+            current: project.default_points,
+            on_pick: move |v| save("default_points", v),
+        }
+        DefaultSelect {
+            label: "Default task status",
+            options: project.task_statuses.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_task_status,
+            on_pick: move |v| save("default_task_status", v),
+        }
+        DefaultSelect {
+            label: "Default priority",
+            options: project.priorities.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_priority,
+            on_pick: move |v| save("default_priority", v),
+        }
+        DefaultSelect {
+            label: "Default severity",
+            options: project.severities.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_severity,
+            on_pick: move |v| save("default_severity", v),
+        }
+        DefaultSelect {
+            label: "Default issue status",
+            options: project.issue_statuses.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_issue_status,
+            on_pick: move |v| save("default_issue_status", v),
+        }
+        DefaultSelect {
+            label: "Default issue type",
+            options: project.issue_types.iter().map(|s| (s.id, s.name.clone())).collect(),
+            current: project.default_issue_type,
+            on_pick: move |v| save("default_issue_type", v),
+        }
+    }
+}
+
+#[component]
+fn DefaultSelect(
+    label: &'static str,
+    options: Vec<(i64, String)>,
+    current: Option<i64>,
+    on_pick: EventHandler<Option<i64>>,
+) -> Element {
+    rsx! {
+        div { class: "field",
+            label { "{label}" }
+            select {
+                onchange: move |e| {
+                    let v = e.value();
+                    on_pick.call(v.parse::<i64>().ok());
+                },
+                option { value: "", selected: current.is_none(), "(none)" }
+                for (opt_id , opt_name) in options {
+                    option {
+                        value: "{opt_id}",
+                        selected: current == Some(opt_id),
+                        "{opt_name}"
+                    }
+                }
+            }
         }
     }
 }

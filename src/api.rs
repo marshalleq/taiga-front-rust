@@ -275,6 +275,18 @@ pub struct ProjectDetail {
     pub priorities: Vec<NamedStatus>,
     pub severities: Vec<NamedStatus>,
     pub epic_statuses: Vec<NamedStatus>,
+    pub is_private: bool,
+    pub is_looking_for_people: bool,
+    #[serde(default)]
+    pub looking_for_people_note: String,
+    pub default_epic_status: Option<i64>,
+    pub default_us_status: Option<i64>,
+    pub default_points: Option<i64>,
+    pub default_task_status: Option<i64>,
+    pub default_priority: Option<i64>,
+    pub default_severity: Option<i64>,
+    pub default_issue_status: Option<i64>,
+    pub default_issue_type: Option<i64>,
 }
 
 pub async fn get_project(id: i64) -> Result<ProjectDetail, ApiError> {
@@ -1026,4 +1038,28 @@ pub async fn update_role_permissions(
 ) -> Result<RoleDetail, ApiError> {
     let body = serde_json::json!({ "permissions": permissions });
     authed_patch(&format!("/roles/{id}"), &body).await
+}
+
+pub async fn update_project_privacy(
+    id: i64,
+    is_private: bool,
+    is_looking_for_people: bool,
+    looking_for_people_note: &str,
+) -> Result<Project, ApiError> {
+    let body = serde_json::json!({
+        "is_private": is_private,
+        "is_looking_for_people": is_looking_for_people,
+        "looking_for_people_note": looking_for_people_note,
+    });
+    authed_patch(&format!("/projects/{id}"), &body).await
+}
+
+/// `defaults` is built by the caller as `{field_name: id_or_null}` for
+/// whichever of the 8 `default_*` fields changed - PATCH only ever needs
+/// the changed fields, not the whole set.
+pub async fn update_project_defaults(
+    id: i64,
+    defaults: serde_json::Value,
+) -> Result<Project, ApiError> {
+    authed_patch(&format!("/projects/{id}"), &defaults).await
 }
