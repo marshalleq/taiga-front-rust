@@ -36,6 +36,8 @@ fn ProjectDetailView(project: ProjectDetailData, id: i64) -> Element {
             " \u{b7} "
             Link { to: Route::WikiList { id }, "Wiki" }
             " \u{b7} "
+            Link { to: Route::Search { id }, "Search" }
+            " \u{b7} "
             Link { to: Route::ProjectSettings { id }, "Settings" }
         }
         h2 { "Members" }

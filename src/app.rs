@@ -2,11 +2,11 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::pages::{
-    backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail, issues::IssueList,
-    kanban::Kanban, login::Login, notifications::Notifications, profile::Profile,
-    project_detail::ProjectDetail, project_settings::ProjectSettings, projects::Projects,
-    taskboard::Taskboard, timeline::Timeline, user_story_detail::UserStoryDetail, wiki::WikiDetail,
-    wiki::WikiList,
+    backlog::Backlog, discover::Discover, epics::EpicDetail, epics::EpicList, issues::IssueDetail,
+    issues::IssueList, kanban::Kanban, login::Login, notifications::Notifications,
+    profile::Profile, project_detail::ProjectDetail, project_settings::ProjectSettings,
+    projects::Projects, search::Search, taskboard::Taskboard, timeline::Timeline,
+    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -21,6 +21,8 @@ pub enum Route {
     ProjectDetail { id: i64 },
     #[route("/projects/:id/timeline")]
     Timeline { id: i64 },
+    #[route("/projects/:id/search")]
+    Search { id: i64 },
     #[route("/projects/:id/backlog")]
     Backlog { id: i64 },
     #[route("/projects/:id/taskboard/:milestone_id")]
@@ -47,6 +49,8 @@ pub enum Route {
     Profile,
     #[route("/notifications")]
     Notifications,
+    #[route("/discover")]
+    Discover,
 }
 
 #[component]

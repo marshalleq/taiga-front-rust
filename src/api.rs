@@ -1063,3 +1063,49 @@ pub async fn update_project_defaults(
 ) -> Result<Project, ApiError> {
     authed_patch(&format!("/projects/{id}"), &defaults).await
 }
+
+/// One shared shape for every search-result category - taiga-back's
+/// serializers for epic/task/issue all return `{id, ref, subject, status}`,
+/// user story adds fields this UI doesn't need, and wiki pages are just
+/// `{id, slug}`, hence `ref_`/`subject` being optional.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SearchResultItem {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: Option<i64>,
+    pub subject: Option<String>,
+    pub slug: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SearchResults {
+    #[serde(default)]
+    pub epics: Vec<SearchResultItem>,
+    #[serde(default)]
+    pub userstories: Vec<SearchResultItem>,
+    #[serde(default)]
+    pub tasks: Vec<SearchResultItem>,
+    #[serde(default)]
+    pub issues: Vec<SearchResultItem>,
+    #[serde(default)]
+    pub wikipages: Vec<SearchResultItem>,
+}
+
+pub async fn search_project(project_id: i64, text: &str) -> Result<SearchResults, ApiError> {
+    let encoded = js_sys::encode_uri_component(text)
+        .as_string()
+        .unwrap_or_default();
+    authed_get(&format!("/search?project={project_id}&text={encoded}")).await
+}
+
+/// `GET /projects?discover_mode=true&q=...` - taiga-back's
+/// `DiscoverModeFilterBackend` restricts this to projects visible even to
+/// an anonymous user (`anon_permissions` contains `view_project`), which is
+/// exactly "public projects", without needing a separate public/private
+/// flag check client-side.
+pub async fn discover_projects(query: &str) -> Result<Vec<Project>, ApiError> {
+    let encoded = js_sys::encode_uri_component(query)
+        .as_string()
+        .unwrap_or_default();
+    authed_get(&format!("/projects?discover_mode=true&q={encoded}")).await
+}

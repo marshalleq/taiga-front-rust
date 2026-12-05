@@ -1,4 +1,5 @@
 pub mod backlog;
+pub mod discover;
 pub mod epics;
 pub mod issues;
 pub mod kanban;
@@ -8,6 +9,7 @@ pub mod profile;
 pub mod project_detail;
 pub mod project_settings;
 pub mod projects;
+pub mod search;
 pub mod taskboard;
 pub mod timeline;
 pub mod user_story_detail;
