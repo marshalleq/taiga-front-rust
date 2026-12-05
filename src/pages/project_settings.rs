@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 
-use crate::api::{self, CustomAttributeDef, MembershipDetail, ProjectDetail, Role};
+use crate::api::{self, CustomAttributeDef, MembershipDetail, ProjectDetail, Role, Webhook};
 
 #[component]
 pub fn ProjectSettings(id: i64) -> Element {
@@ -9,6 +9,7 @@ pub fn ProjectSettings(id: i64) -> Element {
     let roles = use_resource(move || async move { api::list_roles(id).await });
     let mut custom_attrs =
         use_resource(move || async move { api::list_us_custom_attributes(id).await });
+    let mut webhooks = use_resource(move || async move { api::list_webhooks(id).await });
 
     rsx! {
         div { class: "project-settings-page",
@@ -44,6 +45,115 @@ pub fn ProjectSettings(id: i64) -> Element {
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
+            h2 { "Webhooks" }
+            p { class: "hint", "Delivery logs aren't shown here - use \"Test\" to check a webhook fires." }
+            match &*webhooks.read() {
+                Some(Ok(hooks)) => rsx! {
+                    WebhooksSection {
+                        project_id: id,
+                        webhooks: hooks.clone(),
+                        on_changed: move |_| { webhooks.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+        }
+    }
+}
+
+#[component]
+fn WebhooksSection(
+    project_id: i64,
+    webhooks: Vec<Webhook>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut name = use_signal(String::new);
+    let mut url = use_signal(String::new);
+    let mut key = use_signal(String::new);
+    let mut error = use_signal(|| None::<String>);
+
+    let add = move |_| {
+        let n = name();
+        let u = url();
+        let k = key();
+        if n.trim().is_empty() || u.trim().is_empty() || k.trim().is_empty() {
+            return;
+        }
+        spawn(async move {
+            match api::create_webhook(project_id, &n, &u, &k).await {
+                Ok(_) => {
+                    name.set(String::new());
+                    url.set(String::new());
+                    key.set(String::new());
+                    on_changed.call(());
+                }
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        ul { class: "webhook-list",
+            for w in webhooks {
+                WebhookRow { webhook: w, on_changed }
+            }
+        }
+        div { class: "add-webhook",
+            input {
+                placeholder: "Name",
+                value: "{name}",
+                oninput: move |e| name.set(e.value()),
+            }
+            input {
+                placeholder: "https://example.com/hook",
+                value: "{url}",
+                oninput: move |e| url.set(e.value()),
+            }
+            input {
+                r#type: "password",
+                placeholder: "Secret key",
+                value: "{key}",
+                oninput: move |e| key.set(e.value()),
+            }
+            button { onclick: add, "Add webhook" }
+        }
+    }
+}
+
+#[component]
+fn WebhookRow(webhook: Webhook, on_changed: EventHandler<()>) -> Element {
+    let id = webhook.id;
+    let mut status = use_signal(|| None::<String>);
+
+    let test = move |_| {
+        spawn(async move {
+            match api::test_webhook(id).await {
+                Ok(log) => status.set(Some(format!("HTTP {}", log.status))),
+                Err(e) => status.set(Some(e.0)),
+            }
+        });
+    };
+    let remove = move |_| {
+        spawn(async move {
+            if api::delete_webhook(id).await.is_ok() {
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            "{webhook.name}"
+            span { class: "hint", " {webhook.url}" }
+            if let Some(s) = status() {
+                span { class: "hint", " \u{2014} {s}" }
+            }
+            button { onclick: test, "Test" }
+            button { class: "danger", onclick: remove, "Remove" }
         }
     }
 }
