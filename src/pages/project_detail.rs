@@ -24,6 +24,8 @@ fn ProjectDetailView(project: ProjectDetailData, id: i64) -> Element {
         h1 { "{project.name}" }
         p { "{project.description}" }
         nav { class: "project-nav",
+            Link { to: Route::Timeline { id }, "Timeline" }
+            " \u{b7} "
             Link { to: Route::Backlog { id }, "Backlog" }
             " \u{b7} "
             Link { to: Route::Kanban { id }, "Kanban" }

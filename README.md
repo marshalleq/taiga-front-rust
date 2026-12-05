@@ -9,21 +9,21 @@ changes, no new server: today this ships only as a web SPA, same shape as the
 app it replaces — see "Why Dioxus" below for why it's not locked to staying
 that way.
 
-## Status: Phase 2 — the write paths that matter day-to-day
+## Status: Phase 4 — cutover scoping (Phases 1-3 done, bar one deferred item)
 
 Working today:
 - Login against a real `taiga-back` (`POST /api/v1/auth`), token kept in `localStorage`.
-- Projects list, project detail (members), backlog, kanban board, issue list/detail, epic list/detail.
-- **Write paths (Phase 2):** create/edit/delete user stories, tasks and issues; comments on all three; kanban drag-and-drop (drop a card on another column to change its status — it lands at the end of that column, matching how `taiga-back` already auto-places a story when its status changes); backlog drag-and-drop reordering (drop a story on another row to move it to that position); epics (create/edit/delete, link/unlink user stories by id — no story picker UI yet, see below).
+- Every core project nav tab from the real AngularJS app: Timeline, Epics, Backlog, Kanban, Issues, Wiki — plus the Taskboard (per-sprint task view, reached from a Backlog sprint row).
+- Full CRUD + comments on user stories, tasks and issues. Drag-and-drop on Kanban (column = status) and Backlog (reorder) and Taskboard (column = status).
+- Wiki: list, view, create, edit, delete.
+- Profile (view/edit name, bio) and notifications (list, mark read).
+- Project settings: name/description, members (invite/remove, role picker), user story custom fields (admin-defined; task/issue/epic follow the same backend pattern but aren't duplicated yet), webhooks (add/remove/test).
 - Runtime-configurable API URL via `TAIGA_API_URL` (same `conf.json` pattern as `taiga-front`, so the same image works against any backend).
 - Full CI: `cargo check` + `clippy -D warnings`, Docker build, smoke test, Trivy-gated (`anchore/scan-action`, high+, fixable only), weekly rebuild, GHCR publish — mirrors every other repo in this org.
 
-Not done, deliberately (smallest complete slice, not the whole Phase 2 checklist pixel-for-pixel):
-- No story picker when linking an epic to a user story — you type its id. A real picker is Phase 3 polish, not core write-path functionality.
-- No points/estimation UI, no swimlanes, no tags, no attachments, no custom fields.
-- Wiki, admin/settings, profile/notifications, a mobile build. See `PLAN.md`.
+Not done, deliberately or still open — see `PLAN.md`'s Phase 4 checklist for the full, risk-ordered list (attachments, points/estimation, swimlanes, tags, the admin lookup-list editors, roles admin, user settings, and more). The GitHub/Jira/Trello/Pivotal importers are a deliberate product-scope deferral, not a gap: they carry a real history of secret-leak CVEs, and whether to carry that surface forward at all is a decision still pending.
 
-Every write-path request shape (required/optional fields, how `comment` added to a PATCH becomes a history entry, how `backlog_order`/`kanban_order` reorder siblings server-side) was taken from reading `taiga-back`'s actual serializers, viewsets and services — not from a live request, since there was no running `taiga-back` or browser available to click through this in this session. Treat it as compile-and-build verified (`cargo check`, `clippy -D warnings`, a Docker build, and the smoke test all pass), not UI-verified, until someone has clicked through it against a real backend.
+Every request shape (required/optional fields, how `comment` added to a PATCH becomes a history entry, how `backlog_order`/`kanban_order`/taskboard `status` reorder or move server-side, which custom-attribute-values resource enforces `version` and which doesn't) was taken from reading `taiga-back`'s actual serializers, viewsets and services — not from a live request, since no running `taiga-back` or browser was available in any session so far. Treat it as compile-and-build verified (`cargo check`, `clippy -D warnings`, a Docker build, and the smoke test all pass), not UI-verified, until someone has clicked through it against a real backend.
 
 ## Running it locally
 

@@ -27,7 +27,7 @@ pub fn Backlog(id: i64) -> Element {
             h1 { "Backlog" }
             h2 { "Sprints" }
             match &*milestones.read() {
-                Some(Ok(list)) => rsx! { SprintList { milestones: list.clone() } },
+                Some(Ok(list)) => rsx! { SprintList { milestones: list.clone(), project_id: id } },
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
@@ -57,7 +57,7 @@ pub fn Backlog(id: i64) -> Element {
 }
 
 #[component]
-fn SprintList(milestones: Vec<Milestone>) -> Element {
+fn SprintList(milestones: Vec<Milestone>, project_id: i64) -> Element {
     if milestones.is_empty() {
         return rsx! { p { "No sprints yet." } };
     }
@@ -65,7 +65,9 @@ fn SprintList(milestones: Vec<Milestone>) -> Element {
         ul { class: "sprint-list",
             for m in milestones {
                 li {
-                    strong { "{m.name}" }
+                    Link { to: Route::Taskboard { id: project_id, milestone_id: m.id },
+                        strong { "{m.name}" }
+                    }
                     " ({m.estimated_start} \u{2192} {m.estimated_finish})"
                     if m.closed {
                         span { class: "status-badge", style: "background:#888", "closed" }

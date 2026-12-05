@@ -68,21 +68,67 @@ warnings`, a Docker build and the smoke test — not against a live
 `taiga-back`/browser (none available this session); shapes came from reading
 the real serializers/viewsets/services, not from live requests.
 
-**Phase 3 — the long tail**
-- Wiki (list, view, edit).
-- Admin/settings pages (project settings, memberships, custom attributes,
-  integrations).
-- Profile, notifications, timeline, discover/search, attachments.
-- Importers (GitHub/Jira/Trello/Asana) — or a deliberate decision to drop
-  them, since they're the source of several of this org's past CVEs
-  (OAuth-secret-to-stdout, clear-text logging) and see little real use.
+**Phase 3 — the long tail (done, except importers)**
+- Wiki (list, view, create, edit, delete).
+- Profile (view/edit name, bio), notifications (list, mark read).
+- Project settings: name/description, members (invite/remove by role),
+  user story custom fields (admin-defined, OCC-versioned values — task/
+  issue/epic custom fields follow the identical backend pattern but aren't
+  duplicated yet), webhooks (add/remove/test).
+- Importers (GitHub/Jira/Trello/Pivotal) — deliberately deferred, a
+  product-scope decision (carry forward OAuth-credential-handling surface
+  with a real history of secret-leak CVEs, or drop it) rather than something
+  to decide unilaterally. Revisit when there's an answer.
 
 **Phase 4 — cutover**
-- Feature-parity checklist against what's actually used (check access logs,
-  not the full upstream feature set — no one's using half of this).
+
+*Feature-parity checklist.* The plan's own principle was to check real
+usage (access logs) rather than guess at the full upstream feature set —
+no access to any deployed instance or its logs existed in this session, so
+this checklist is risk-ordered by structural importance instead (what's
+core to the daily edit/create/view loop vs. genuinely peripheral), built by
+reading the real AngularJS source tree (`app/coffee/modules/`,
+`app/partials/`), not by guessing. Treat the risk ordering as a starting
+point to correct once real usage data exists, not as a substitute for it.
+
+Core workflow (own project nav tabs, per `common/sections.coffee`, or the
+per-sprint day-to-day view) — done: Timeline, Epics, Backlog, Kanban,
+Issues, Wiki, Taskboard.
+
+Still missing, roughly most- to least- likely to matter day-to-day:
+- **Attachments** on stories/tasks/issues/wiki pages — likely a real gap,
+  not cosmetic.
+- **Points/estimation, swimlanes, tags** — left out explicitly since Phase 2,
+  still open.
+- **Task/issue/epic custom fields** — same pattern as user story custom
+  fields, just not duplicated yet.
+- **User settings** (lang/theme/timezone self-edit) — small, self-contained.
+- **The admin "values" editors** (`app/partials/admin/admin-project-values-*`):
+  CRUD on the status/points/priority/severity/type/tag lookup lists
+  themselves (today's admin page only lets you view them, not edit the
+  lists — see `ProjectDetail.*_statuses` etc. in `src/api.rs`).
+- **Roles admin** (`admin-roles.jade`) — editing role permissions, not just
+  assigning a member's existing role (already done).
+- **Project profile/privacy** (`admin-project-profile`,
+  `admin-project-restrictions`, `admin-project-default-values`,
+  `admin-project-change-owner`) — public/private toggle, ownership transfer,
+  default values for new items.
+- **User-level**: search, discover (browse public projects), per-user
+  timeline (distinct from the project timeline already built), history as
+  its own page (today only visible inline as comments).
+- **CSV export** (`admin-project-export`, `project-csv.jade`).
+- **Third-party repo integrations** (bitbucket/github/gitlab/gogs commit/PR
+  linking — distinct from webhooks, already done) — real but narrow
+  audience; natural to defer alongside the importers decision, for the same
+  reason (OAuth-credential surface).
+
+*Cutover mechanics, once the checklist above is acted on:*
 - Swap `taiga-docker`'s `taiga-front` service image, keep the old one tagged
-  for rollback.
-- Archive (not delete) the AngularJS `taiga-front` repo once stable.
+  for rollback. Outward-facing (changes what a real deployment serves) —
+  needs an explicit go-ahead before merging, not before scoping or opening
+  the PR.
+- Archive (not delete) the AngularJS `taiga-front` repo once the swap is
+  live and stable, not before.
 
 ## What this explicitly does not do
 

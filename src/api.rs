@@ -276,6 +276,40 @@ pub async fn list_milestones(project_id: i64) -> Result<Vec<Milestone>, ApiError
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MilestoneNestedStory {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MilestoneDetail {
+    pub id: i64,
+    pub name: String,
+    pub user_stories: Vec<MilestoneNestedStory>,
+}
+
+pub async fn get_milestone(id: i64) -> Result<MilestoneDetail, ApiError> {
+    authed_get(&format!("/milestones/{id}")).await
+}
+
+pub async fn list_tasks_for_milestone(milestone_id: i64) -> Result<Vec<Task>, ApiError> {
+    authed_get(&format!("/tasks?milestone={milestone_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TimelineEntry {
+    pub id: i64,
+    pub event_type: String,
+    pub created: String,
+}
+
+pub async fn get_project_timeline(project_id: i64) -> Result<Vec<TimelineEntry>, ApiError> {
+    authed_get(&format!("/timeline/project/{project_id}?only_relevant=1")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct UserStory {
     pub id: i64,
     #[serde(rename = "ref")]

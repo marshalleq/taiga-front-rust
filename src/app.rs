@@ -5,7 +5,8 @@ use crate::pages::{
     backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail, issues::IssueList,
     kanban::Kanban, login::Login, notifications::Notifications, profile::Profile,
     project_detail::ProjectDetail, project_settings::ProjectSettings, projects::Projects,
-    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
+    taskboard::Taskboard, timeline::Timeline, user_story_detail::UserStoryDetail, wiki::WikiDetail,
+    wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -18,8 +19,12 @@ pub enum Route {
     Projects,
     #[route("/projects/:id")]
     ProjectDetail { id: i64 },
+    #[route("/projects/:id/timeline")]
+    Timeline { id: i64 },
     #[route("/projects/:id/backlog")]
     Backlog { id: i64 },
+    #[route("/projects/:id/taskboard/:milestone_id")]
+    Taskboard { id: i64, milestone_id: i64 },
     #[route("/projects/:id/kanban")]
     Kanban { id: i64 },
     #[route("/projects/:id/issues")]
