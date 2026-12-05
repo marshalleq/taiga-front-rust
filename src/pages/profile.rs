@@ -25,13 +25,21 @@ fn ProfileEditor(profile: UserProfile, on_changed: EventHandler<()>) -> Element 
     let user_id = profile.id;
     let mut full_name = use_signal(|| profile.full_name.clone());
     let mut bio = use_signal(|| profile.bio.clone());
+    let mut lang = use_signal(|| profile.lang.clone());
+    let mut theme = use_signal(|| profile.theme.clone());
+    let mut timezone = use_signal(|| profile.timezone.clone());
     let mut error = use_signal(|| None::<String>);
 
     let save = move |_| {
         let name = full_name();
         let bio_text = bio();
+        let lang_code = lang();
+        let theme_name = theme();
+        let tz = timezone();
         spawn(async move {
-            match api::update_my_profile(user_id, &name, &bio_text).await {
+            match api::update_my_profile(user_id, &name, &bio_text, &lang_code, &theme_name, &tz)
+                .await
+            {
                 Ok(_) => on_changed.call(()),
                 Err(e) => error.set(Some(e.0)),
             }
@@ -50,6 +58,30 @@ fn ProfileEditor(profile: UserProfile, on_changed: EventHandler<()>) -> Element 
         div { class: "field",
             label { "Bio" }
             textarea { value: "{bio}", oninput: move |e| bio.set(e.value()) }
+        }
+        div { class: "field",
+            label { "Language" }
+            input {
+                placeholder: "e.g. en, es, de",
+                value: "{lang}",
+                oninput: move |e| lang.set(e.value()),
+            }
+        }
+        div { class: "field",
+            label { "Theme" }
+            input {
+                placeholder: "e.g. taiga, dark",
+                value: "{theme}",
+                oninput: move |e| theme.set(e.value()),
+            }
+        }
+        div { class: "field",
+            label { "Timezone" }
+            input {
+                placeholder: "e.g. Europe/Madrid",
+                value: "{timezone}",
+                oninput: move |e| timezone.set(e.value()),
+            }
         }
         div { class: "actions",
             button { onclick: save, "Save" }

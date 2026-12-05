@@ -636,18 +636,34 @@ pub struct UserProfile {
     pub username: String,
     pub full_name: String,
     pub bio: String,
+    pub lang: String,
+    pub theme: String,
+    pub timezone: String,
 }
 
 pub async fn get_my_profile() -> Result<UserProfile, ApiError> {
     authed_get("/users/me").await
 }
 
+/// `lang`/`theme`/`timezone` are free-form server-validated strings (no
+/// enumerated choices endpoint exists - the language list in particular
+/// is a server-side setting, not something the client should hardcode a
+/// stale copy of), so they're plain text inputs, validated server-side.
 pub async fn update_my_profile(
     id: i64,
     full_name: &str,
     bio: &str,
+    lang: &str,
+    theme: &str,
+    timezone: &str,
 ) -> Result<UserProfile, ApiError> {
-    let body = serde_json::json!({ "full_name": full_name, "bio": bio });
+    let body = serde_json::json!({
+        "full_name": full_name,
+        "bio": bio,
+        "lang": lang,
+        "theme": theme,
+        "timezone": timezone,
+    });
     authed_patch(&format!("/users/{id}"), &body).await
 }
 
