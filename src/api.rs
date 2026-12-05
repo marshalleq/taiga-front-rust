@@ -287,10 +287,48 @@ pub struct ProjectDetail {
     pub default_severity: Option<i64>,
     pub default_issue_status: Option<i64>,
     pub default_issue_type: Option<i64>,
+    pub epics_csv_uuid: Option<String>,
+    pub userstories_csv_uuid: Option<String>,
+    pub tasks_csv_uuid: Option<String>,
+    pub issues_csv_uuid: Option<String>,
 }
 
 pub async fn get_project(id: i64) -> Result<ProjectDetail, ApiError> {
     authed_get(&format!("/projects/{id}")).await
+}
+
+/// The csv download URL itself needs no auth (taiga-back's csv actions are
+/// `AllowAny` - the uuid is the credential), so it's a plain link built
+/// from the public API base, not fetched through `authed_get`.
+pub fn csv_download_url(kind: &str, uuid: &str) -> String {
+    format!("{}/{kind}/csv?uuid={uuid}", api_base())
+}
+
+/// `kind` is one of "epics", "userstories", "tasks", "issues" - matches
+/// both the csv action's own URL segment and the regenerate/delete action
+/// name suffix.
+pub async fn regenerate_csv_uuid(project_id: i64, kind: &str) -> Result<String, ApiError> {
+    #[derive(Deserialize)]
+    struct UuidResponse {
+        uuid: String,
+    }
+    let body = serde_json::json!({});
+    let resp: UuidResponse = authed_post(
+        &format!("/projects/{project_id}/regenerate_{kind}_csv_uuid"),
+        &body,
+    )
+    .await?;
+    Ok(resp.uuid)
+}
+
+pub async fn delete_csv_uuid(project_id: i64, kind: &str) -> Result<(), ApiError> {
+    let body = serde_json::json!({});
+    let _: serde_json::Value = authed_post(
+        &format!("/projects/{project_id}/delete_{kind}_csv_uuid"),
+        &body,
+    )
+    .await?;
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

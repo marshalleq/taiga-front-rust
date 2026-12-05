@@ -38,6 +38,19 @@ pub fn ProjectSettings(id: i64) -> Element {
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
                 None => rsx! { p { "Loading..." } },
             }
+            h2 { "Export" }
+            p { class: "hint", "Each link needs no login - anyone who has it can download that CSV, so regenerate or revoke a link if it leaks." }
+            match &*project.read() {
+                Some(Ok(p)) => rsx! {
+                    ExportSection {
+                        project_id: id,
+                        project: p.clone(),
+                        on_changed: move |_| { project.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
             h2 { "Members" }
             match (&*members.read(), &*roles.read()) {
                 (Some(Ok(m)), Some(Ok(r))) => rsx! {
@@ -806,6 +819,90 @@ fn DefaultSelect(
                         "{opt_name}"
                     }
                 }
+            }
+        }
+    }
+}
+
+#[component]
+fn ExportSection(project_id: i64, project: ProjectDetail, on_changed: EventHandler<()>) -> Element {
+    rsx! {
+        ul { class: "export-list",
+            ExportRow {
+                kind: "epics",
+                label: "Epics",
+                project_id,
+                uuid: project.epics_csv_uuid.clone(),
+                on_changed,
+            }
+            ExportRow {
+                kind: "userstories",
+                label: "User stories",
+                project_id,
+                uuid: project.userstories_csv_uuid.clone(),
+                on_changed,
+            }
+            ExportRow {
+                kind: "tasks",
+                label: "Tasks",
+                project_id,
+                uuid: project.tasks_csv_uuid.clone(),
+                on_changed,
+            }
+            ExportRow {
+                kind: "issues",
+                label: "Issues",
+                project_id,
+                uuid: project.issues_csv_uuid.clone(),
+                on_changed,
+            }
+        }
+    }
+}
+
+#[component]
+fn ExportRow(
+    kind: &'static str,
+    label: &'static str,
+    project_id: i64,
+    uuid: Option<String>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut error = use_signal(|| None::<String>);
+
+    let regenerate = move |_| {
+        spawn(async move {
+            match api::regenerate_csv_uuid(project_id, kind).await {
+                Ok(_) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+    let revoke = move |_| {
+        spawn(async move {
+            match api::delete_csv_uuid(project_id, kind).await {
+                Ok(()) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            strong { "{label}" }
+            if let Some(e) = error() {
+                span { class: "error", " {e}" }
+            }
+            if let Some(u) = uuid {
+                " \u{b7} "
+                a { href: "{api::csv_download_url(kind, &u)}", "Download CSV" }
+                " \u{b7} "
+                button { onclick: regenerate, "Regenerate link" }
+                " "
+                button { onclick: revoke, "Revoke link" }
+            } else {
+                " \u{b7} "
+                button { onclick: regenerate, "Enable CSV export" }
             }
         }
     }
