@@ -615,3 +615,48 @@ pub async fn mark_all_notifications_read() -> Result<(), ApiError> {
     authed_post::<serde_json::Value>("/web-notifications/set-as-read", &body).await?;
     Ok(())
 }
+
+pub async fn update_project_settings(
+    id: i64,
+    name: &str,
+    description: &str,
+) -> Result<Project, ApiError> {
+    let body = serde_json::json!({ "name": name, "description": description });
+    authed_patch(&format!("/projects/{id}"), &body).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Role {
+    pub id: i64,
+    pub name: String,
+}
+
+pub async fn list_roles(project_id: i64) -> Result<Vec<Role>, ApiError> {
+    authed_get(&format!("/roles?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MembershipDetail {
+    pub id: i64,
+    pub full_name: String,
+    pub role_name: Option<String>,
+    pub role: i64,
+    pub is_owner: bool,
+}
+
+pub async fn list_memberships(project_id: i64) -> Result<Vec<MembershipDetail>, ApiError> {
+    authed_get(&format!("/memberships?project={project_id}")).await
+}
+
+pub async fn invite_member(
+    project_id: i64,
+    username: &str,
+    role_id: i64,
+) -> Result<MembershipDetail, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "username": username, "role": role_id });
+    authed_post("/memberships", &body).await
+}
+
+pub async fn remove_membership(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/memberships/{id}")).await
+}

@@ -33,6 +33,8 @@ fn ProjectDetailView(project: ProjectDetailData, id: i64) -> Element {
             Link { to: Route::EpicList { id }, "Epics" }
             " \u{b7} "
             Link { to: Route::WikiList { id }, "Wiki" }
+            " \u{b7} "
+            Link { to: Route::ProjectSettings { id }, "Settings" }
         }
         h2 { "Members" }
         ul { class: "member-list",
