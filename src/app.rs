@@ -4,8 +4,8 @@ use crate::api;
 use crate::pages::{
     backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail,
     issues::IssueList, kanban::Kanban, login::Login, project_detail::ProjectDetail,
-    notifications::Notifications, profile::Profile, projects::Projects,
-    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
+    notifications::Notifications, profile::Profile, project_settings::ProjectSettings,
+    projects::Projects, user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -36,6 +36,8 @@ pub enum Route {
     WikiList { id: i64 },
     #[route("/projects/:id/wiki/:wiki_id")]
     WikiDetail { id: i64, wiki_id: i64 },
+    #[route("/projects/:id/settings")]
+    ProjectSettings { id: i64 },
     #[route("/profile")]
     Profile,
     #[route("/notifications")]
