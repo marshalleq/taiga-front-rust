@@ -348,6 +348,13 @@ pub async fn get_project_timeline(project_id: i64) -> Result<Vec<TimelineEntry>,
     authed_get(&format!("/timeline/project/{project_id}?only_relevant=1")).await
 }
 
+/// `/timeline/profile/{user_id}` is the same `TimelineSerializer` shape as
+/// the project timeline, just scoped to one user's own activity across
+/// every project they belong to, instead of one project's activity.
+pub async fn get_profile_timeline(user_id: i64) -> Result<Vec<TimelineEntry>, ApiError> {
+    authed_get(&format!("/timeline/profile/{user_id}?only_relevant=1")).await
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct UserStory {
     pub id: i64,
@@ -536,6 +543,25 @@ pub struct Comment {
 /// entry, there's no separate "create comment" endpoint.
 pub async fn list_comments(kind: &str, id: i64) -> Result<Vec<Comment>, ApiError> {
     authed_get(&format!("/history/{kind}/{id}?type=comment")).await
+}
+
+/// Same `/history/{kind}/{id}` endpoint as `list_comments`, without the
+/// `?type=comment` filter, so it also returns plain field-change entries
+/// (status changes, assignment changes, etc.) - the full history, not
+/// just the comment feed already shown inline on the detail page.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HistoryEntry {
+    pub id: i64,
+    pub created_at: String,
+    #[serde(default)]
+    pub comment_html: String,
+    pub user: CommentAuthor,
+    #[serde(default)]
+    pub values_diff: serde_json::Value,
+}
+
+pub async fn list_history(kind: &str, id: i64) -> Result<Vec<HistoryEntry>, ApiError> {
+    authed_get(&format!("/history/{kind}/{id}")).await
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
