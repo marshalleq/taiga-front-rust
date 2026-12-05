@@ -78,7 +78,7 @@ pub struct Project {
     pub description: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ApiError(pub String);
 
 impl std::fmt::Display for ApiError {
@@ -918,4 +918,49 @@ pub async fn upload_us_attachment(
         form,
     )
     .await
+}
+
+/// `path` is one of the 7 status-like/simple lookup-list endpoints
+/// (`userstory-statuses`, `task-statuses`, `issue-statuses`,
+/// `epic-statuses`, `priorities`, `severities`, `issue-types`) - all 7
+/// share the same `{project, name, color}` create shape and `NamedStatus`
+/// response shape (priority/severity/issue-type rows simply have no
+/// `is_closed`, hence that field's `#[serde(default)]`). Editing an
+/// existing row's fields, and reordering, aren't built - add/remove only.
+pub async fn list_lookup(path: &str, project_id: i64) -> Result<Vec<NamedStatus>, ApiError> {
+    authed_get(&format!("/{path}?project={project_id}")).await
+}
+
+pub async fn create_lookup(
+    path: &str,
+    project_id: i64,
+    name: &str,
+    color: &str,
+) -> Result<NamedStatus, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "name": name, "color": color });
+    authed_post(&format!("/{path}"), &body).await
+}
+
+pub async fn delete_lookup(path: &str, id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/{path}/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct PointsDef {
+    pub id: i64,
+    pub name: String,
+    pub value: Option<f64>,
+}
+
+pub async fn list_points(project_id: i64) -> Result<Vec<PointsDef>, ApiError> {
+    authed_get(&format!("/points?project={project_id}")).await
+}
+
+pub async fn create_points(
+    project_id: i64,
+    name: &str,
+    value: Option<f64>,
+) -> Result<PointsDef, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "name": name, "value": value });
+    authed_post("/points", &body).await
 }
