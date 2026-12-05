@@ -1,0 +1,5 @@
+[application]
+name = "taiga-front-rust"
+
+[web.app]
+title = "Taiga"

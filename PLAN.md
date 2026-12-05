@@ -1,0 +1,74 @@
+# Migration plan: taiga-front (AngularJS) → taiga-front-rust (Dioxus/WASM)
+
+## Why
+
+AngularJS is permanently end-of-life — there is no future version to migrate
+to. Every fix so far has been a patch on a dead framework. The actual fix is
+a rewrite. Scope call: Rust/WASM via Dioxus, talking to the unchanged
+`taiga-back` REST API. See `README.md` for why Dioxus specifically (and why
+not Leptos, which this started on before a maintenance-status finding changed
+the call).
+
+## Approach
+
+- **Strangler, not big-bang.** `taiga-front` (AngularJS) keeps running in
+  production via `taiga-docker` until this reaches rough parity. No forced
+  cutover date.
+- **Vertical slices, not horizontal layers.** Each phase ships complete,
+  working pages (API calls + UI + routing), not "the API client" then "the
+  components" then "the pages".
+- **Same backend, unchanged.** No new server, no GraphQL layer, no BFF — this
+  only replaces what currently runs in the browser.
+- **Carry the CI/Docker/security pattern over exactly**, as already done in
+  phase 0: `cargo check` + `clippy -D warnings` as a required check, Docker
+  build + Trivy gate (`anchore/scan-action`, high+, fixable only), weekly
+  rebuild + GHCR publish. Every repo in this org follows this; this one is no
+  exception.
+
+## Phases
+
+**Phase 0 — scaffold (done, this commit)**
+Dioxus CSR web app, login, `/projects` list, runtime-configurable API URL,
+full CI pipeline.
+
+**Phase 1 — read-heavy core**
+- Project detail shell (nav, members list, settings read-only).
+- Backlog: sprint list, user story list, read-only.
+- Kanban board: columns + cards, read-only.
+- Issue list + issue detail, read-only.
+
+**Phase 2 — the write paths that matter day-to-day**
+- Create/edit/delete: user stories, tasks, issues, comments.
+- Kanban drag-and-drop (column moves), backlog reordering.
+- Epics (list, detail, linking to user stories).
+
+**Phase 3 — the long tail**
+- Wiki (list, view, edit).
+- Admin/settings pages (project settings, memberships, custom attributes,
+  integrations).
+- Profile, notifications, timeline, discover/search, attachments.
+- Importers (GitHub/Jira/Trello/Asana) — or a deliberate decision to drop
+  them, since they're the source of several of this org's past CVEs
+  (OAuth-secret-to-stdout, clear-text logging) and see little real use.
+
+**Phase 4 — cutover**
+- Feature-parity checklist against what's actually used (check access logs,
+  not the full upstream feature set — no one's using half of this).
+- Swap `taiga-docker`'s `taiga-front` service image, keep the old one tagged
+  for rollback.
+- Archive (not delete) the AngularJS `taiga-front` repo once stable.
+
+## What this explicitly does not do
+
+- No pixel-for-pixel UI clone. Re-implement the workflows, not the DOM.
+- No feature parity with modules nobody uses (check before building, not
+  after).
+- No new backend. If a gap needs a new API endpoint, that's a `taiga-back`
+  PR, reviewed on its own.
+
+## Resuming this
+
+Each phase is its own set of PRs against `main`, following the same
+PR/CI/merge pattern as every other repo in this org (standing permission
+already covers that). Pick up at whichever phase's checklist is incomplete;
+there's no hidden state beyond what's in this file and the repo itself.

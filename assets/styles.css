@@ -1,0 +1,5 @@
+body { font-family: system-ui, sans-serif; margin: 2rem; }
+.login-page form { display: flex; flex-direction: column; gap: 0.5rem; max-width: 20rem; }
+.error { color: #b00020; }
+.project-list { list-style: none; padding: 0; }
+.project-list li { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; }
