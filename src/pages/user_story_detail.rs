@@ -224,6 +224,11 @@ pub fn CommentSection(kind: &'static str, resource_id: i64) -> Element {
                             li {
                                 strong { "{c.user.name.clone().unwrap_or_default()}" }
                                 " \u{b7} {c.created_at} "
+                                // comment_html is already bleach-sanitized server-side (allowlisted
+                                // tags/attributes, no script/style/iframe/svg, no event handlers,
+                                // javascript: URLs blocked — see taiga-back's mdrender/service.py);
+                                // this isn't rendering untrusted input, it's the same trust boundary
+                                // the AngularJS frontend uses for this exact field.
                                 div { dangerous_inner_html: "{c.comment_html}" }
                             }
                         }
