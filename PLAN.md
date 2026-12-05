@@ -46,10 +46,27 @@ the exact JSON shapes came from reading the real `taiga-back` serializers
 (`ProjectDetailSerializer`, `UserStoryListSerializer`, `MilestoneSerializer`,
 `IssueListSerializer`) rather than a live request/response.
 
-**Phase 2 — the write paths that matter day-to-day**
-- Create/edit/delete: user stories, tasks, issues, comments.
-- Kanban drag-and-drop (column moves), backlog reordering.
-- Epics (list, detail, linking to user stories).
+**Phase 2 — the write paths that matter day-to-day (done)**
+- Create/edit/delete: user stories, tasks, issues. Comments on all three (a
+  PATCH with a `comment` field — there's no separate comment endpoint).
+- Kanban drag-and-drop: dropping a card on a column PATCHes its `status`;
+  `taiga-back` auto-places it at the end of that column itself (verified by
+  reading `userstories/api.py`'s `pre_save` reorder hack), so the client
+  never needs to compute `kanban_order`.
+- Backlog drag-and-drop: dropping a story on another row PATCHes
+  `backlog_order` to that row's index; `taiga-back` shifts every other
+  story's order server-side (verified by reading
+  `services/bulk_update_order.py`'s `apply_order_updates`), so a single
+  PATCH is enough — no bulk-reorder endpoint needed.
+- Epics: list, detail, create/edit/delete, link/unlink user stories (by id —
+  no story-search picker; that's cosmetic, left for Phase 3).
+
+Not done, by choice, as not core to "the write paths that matter day-to-day":
+points/estimation, swimlanes, tags, attachments, custom fields, a user-story
+search picker for epic linking. Verified by `cargo check`/`clippy -D
+warnings`, a Docker build and the smoke test — not against a live
+`taiga-back`/browser (none available this session); shapes came from reading
+the real serializers/viewsets/services, not from live requests.
 
 **Phase 3 — the long tail**
 - Wiki (list, view, edit).

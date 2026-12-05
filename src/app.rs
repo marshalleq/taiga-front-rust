@@ -2,8 +2,9 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::pages::{
-    backlog::Backlog, issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login,
-    project_detail::ProjectDetail, projects::Projects,
+    backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail,
+    issues::IssueList, kanban::Kanban, login::Login, project_detail::ProjectDetail,
+    projects::Projects, user_story_detail::UserStoryDetail,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -24,6 +25,12 @@ pub enum Route {
     IssueList { id: i64 },
     #[route("/projects/:id/issues/:issue_id")]
     IssueDetail { id: i64, issue_id: i64 },
+    #[route("/projects/:id/userstories/:us_id")]
+    UserStoryDetail { id: i64, us_id: i64 },
+    #[route("/projects/:id/epics")]
+    EpicList { id: i64 },
+    #[route("/projects/:id/epics/:epic_id")]
+    EpicDetail { id: i64, epic_id: i64 },
 }
 
 #[component]

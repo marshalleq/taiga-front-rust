@@ -12,4 +12,16 @@ body { font-family: system-ui, sans-serif; margin: 2rem; }
 .kanban-column { flex: 0 0 16rem; background: #f7f7f7; border-radius: 6px; padding: 0.5rem; }
 .kanban-column h3 { border-left: 4px solid #ccc; padding-left: 0.5rem; margin-top: 0; }
 .kanban-column ul { list-style: none; padding: 0; }
-.kanban-column li { background: #fff; border-radius: 4px; padding: 0.5rem; margin-bottom: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.kanban-column li { background: #fff; border-radius: 4px; padding: 0.5rem; margin-bottom: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.1); cursor: grab; }
+.hint { color: #888; font-size: 0.9rem; }
+.field { margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.25rem; max-width: 30rem; }
+.field label { font-weight: 600; font-size: 0.85rem; }
+.field textarea { min-height: 5rem; }
+.actions { display: flex; gap: 0.5rem; margin: 1rem 0; }
+button.danger { background: #b00020; color: #fff; border: none; border-radius: 4px; padding: 0.4rem 0.8rem; }
+.task-list, .comment-list, .epic-list, .epic-story-list { list-style: none; padding: 0; }
+.task-list li, .comment-list li, .epic-list li, .epic-story-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+.task-closed { opacity: 0.5; text-decoration: line-through; }
+.drag-handle { color: #aaa; cursor: grab; margin-right: 0.5rem; }
+.epic-color-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.4rem; }
+.add-story, .add-task, .add-comment, .add-issue, .add-epic, .link-story { display: flex; gap: 0.5rem; margin-top: 1rem; }
