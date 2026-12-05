@@ -119,6 +119,10 @@ Done this phase:
   mirror client-side). Adding/removing a role itself isn't built.
   `ADMINS_PERMISSIONS` (project/member/role admin) aren't assignable per-role
   at all server-side, so there's no gap there.
+- **Project profile/privacy** (`admin-project-profile`,
+  `admin-project-restrictions`, `admin-project-default-values`): public/
+  private toggle, "looking for people" + note, and the 8 `default_*`
+  dropdowns for new-item defaults.
 
 Still missing, roughly most- to least- likely to matter day-to-day:
 - **Points/estimation, swimlanes** — left out explicitly since Phase 2.
@@ -128,10 +132,10 @@ Still missing, roughly most- to least- likely to matter day-to-day:
   built; swimlanes is a genuine Kanban layout change, also still open.
 - **Task custom fields** — blocked on a task detail page existing; today
   tasks are inline rows only (on the user story page and the taskboard).
-- **Project profile/privacy** (`admin-project-profile`,
-  `admin-project-restrictions`, `admin-project-default-values`,
-  `admin-project-change-owner`) — public/private toggle, ownership transfer,
-  default values for new items.
+- **Ownership transfer** (`admin-project-change-owner`) — `taiga-back`'s
+  `transfer_request`/`transfer_start`/`transfer_accept`/`transfer_reject` is
+  a real email-token round trip (the recipient needs a token mailed to
+  them), not a plain form a UI can complete end-to-end alone.
 - **User-level**: search, discover (browse public projects), per-user
   timeline (distinct from the project timeline already built), history as
   its own page (today only visible inline as comments).
