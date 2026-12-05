@@ -13,6 +13,8 @@ pub fn Projects() -> Element {
                 Link { to: Route::Profile, "Profile" }
                 " \u{b7} "
                 Link { to: Route::Notifications, "Notifications" }
+                " \u{b7} "
+                Link { to: Route::Discover, "Discover" }
             }
             h1 { "Your projects" }
             match &*projects.read() {
