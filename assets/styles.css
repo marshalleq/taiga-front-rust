@@ -24,4 +24,7 @@ button.danger { background: #b00020; color: #fff; border: none; border-radius: 4
 .task-closed { opacity: 0.5; text-decoration: line-through; }
 .drag-handle { color: #aaa; cursor: grab; margin-right: 0.5rem; }
 .epic-color-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.4rem; }
-.add-story, .add-task, .add-comment, .add-issue, .add-epic, .link-story { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.add-story, .add-task, .add-comment, .add-issue, .add-epic, .link-story, .add-wiki-page { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.wiki-page-list { list-style: none; padding: 0; }
+.wiki-page-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+.wiki-editor { width: 100%; min-height: 20rem; font-family: monospace; }
