@@ -35,6 +35,14 @@ fn UserStoryDetailView(
     let project = use_resource(move || async move { api::get_project(project_id).await });
     let mut subject = use_signal(|| story.subject.clone());
     let mut description = use_signal(|| story.description.clone());
+    let mut tags = use_signal(|| {
+        story
+            .tags
+            .iter()
+            .map(api::tag_name)
+            .collect::<Vec<_>>()
+            .join(", ")
+    });
     let mut error = use_signal(|| None::<String>);
     let story_id = story.id;
     let current_status = story.status;
@@ -42,8 +50,14 @@ fn UserStoryDetailView(
     let save = move |_| {
         let subj = subject();
         let desc = description();
+        let tag_list: Vec<String> = tags()
+            .split(',')
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+            .collect();
         spawn(async move {
-            let patch = serde_json::json!({ "subject": subj, "description": desc });
+            let patch =
+                serde_json::json!({ "subject": subj, "description": desc, "tags": tag_list });
             match api::update_user_story(story_id, patch).await {
                 Ok(_) => on_changed.call(()),
                 Err(e) => error.set(Some(e.0)),
@@ -76,6 +90,14 @@ fn UserStoryDetailView(
             textarea {
                 value: "{description}",
                 oninput: move |e| description.set(e.value()),
+            }
+        }
+        div { class: "field",
+            label { "Tags" }
+            input {
+                placeholder: "comma, separated, tags",
+                value: "{tags}",
+                oninput: move |e| tags.set(e.value()),
             }
         }
         div { class: "field",

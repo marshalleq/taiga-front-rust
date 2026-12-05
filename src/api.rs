@@ -373,6 +373,24 @@ pub struct UserStoryDetail {
     pub milestone: Option<i64>,
     pub is_closed: bool,
     pub project: i64,
+    /// Each element is either a plain tag name or a `[name, hex-color-or-null]`
+    /// pair (`TagsAndTagsColorsField` accepts and stores either shape) -
+    /// `serde_json::Value` so an existing mixed-shape project's tags don't
+    /// fail to deserialize. Writes always send the flat name-only form.
+    #[serde(default)]
+    pub tags: Vec<serde_json::Value>,
+}
+
+pub fn tag_name(tag: &serde_json::Value) -> String {
+    match tag {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Array(arr) => arr
+            .first()
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_string(),
+        _ => String::new(),
+    }
 }
 
 pub async fn get_user_story(id: i64) -> Result<UserStoryDetail, ApiError> {
