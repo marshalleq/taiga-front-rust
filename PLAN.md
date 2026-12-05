@@ -95,14 +95,24 @@ Core workflow (own project nav tabs, per `common/sections.coffee`, or the
 per-sprint day-to-day view) — done: Timeline, Epics, Backlog, Kanban,
 Issues, Wiki, Taskboard.
 
+Done this phase:
+- **Attachments** on user stories (`GET/POST/DELETE /userstories/attachments`,
+  multipart upload). Task/issue/epic/wiki attachments follow the identical
+  backend pattern but aren't duplicated yet.
+- **Tags** on user stories (`TagsAndTagsColorsField`, flat name-only writes).
+- **Issue and epic custom fields** — generalized the user-story
+  custom-attributes code to a `kind` parameter instead of duplicating it.
+  Task custom fields are still out: no task detail page exists to attach a
+  values form to.
+- **User settings** (lang/theme/timezone self-edit, free-form server-validated
+  fields with no enumerated-choices endpoint).
+
 Still missing, roughly most- to least- likely to matter day-to-day:
-- **Attachments** on stories/tasks/issues/wiki pages — likely a real gap,
-  not cosmetic.
-- **Points/estimation, swimlanes, tags** — left out explicitly since Phase 2,
-  still open.
-- **Task/issue/epic custom fields** — same pattern as user story custom
-  fields, just not duplicated yet.
-- **User settings** (lang/theme/timezone self-edit) — small, self-contained.
+- **Points/estimation, swimlanes** — left out explicitly since Phase 2, still
+  open (points needs the project's per-role points lookup list, not yet
+  modeled; swimlanes is a genuine Kanban layout change).
+- **Task custom fields** — blocked on a task detail page existing; today
+  tasks are inline rows only (on the user story page and the taskboard).
 - **The admin "values" editors** (`app/partials/admin/admin-project-values-*`):
   CRUD on the status/points/priority/severity/type/tag lookup lists
   themselves (today's admin page only lets you view them, not edit the
