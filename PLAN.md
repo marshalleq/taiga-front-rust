@@ -31,11 +31,20 @@ the call).
 Dioxus CSR web app, login, `/projects` list, runtime-configurable API URL,
 full CI pipeline.
 
-**Phase 1 — read-heavy core**
-- Project detail shell (nav, members list, settings read-only).
-- Backlog: sprint list, user story list, read-only.
-- Kanban board: columns + cards, read-only.
+**Phase 1 — read-heavy core (done)**
+- Project detail shell (nav, members list). Settings page not built — nothing
+  to show read-only yet since there's no write path either; revisit in
+  Phase 2/3.
+- Backlog: sprint list, unscheduled user story list, read-only.
+- Kanban board: columns (from the project's `us_statuses`) + cards, read-only.
 - Issue list + issue detail, read-only.
+
+Verified by `cargo check`/`clippy -D warnings`, a Docker build, and the smoke
+test against the running container. Not verified: actual UI behaviour against
+a live `taiga-back` and a browser — neither was available in this session, so
+the exact JSON shapes came from reading the real `taiga-back` serializers
+(`ProjectDetailSerializer`, `UserStoryListSerializer`, `MilestoneSerializer`,
+`IssueListSerializer`) rather than a live request/response.
 
 **Phase 2 — the write paths that matter day-to-day**
 - Create/edit/delete: user stories, tasks, issues, comments.

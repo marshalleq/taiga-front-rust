@@ -112,9 +112,21 @@ pub async fn login(username: &str, password: &str) -> Result<String, ApiError> {
     Ok(parsed.auth_token)
 }
 
-pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
+/// Status/point colors come from the backend as free-text fields project
+/// members can set, and get interpolated straight into a `style` attribute
+/// for the color swatch. Reject anything that isn't a plain hex color before
+/// it reaches CSS, so a malicious color string can't inject other CSS
+/// properties or selectors.
+pub fn safe_css_color(color: &str) -> &str {
+    let is_hex_color = matches!(color.len(), 4 | 5 | 7 | 9)
+        && color.starts_with('#')
+        && color[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if is_hex_color { color } else { "#888888" }
+}
+
+async fn authed_get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, ApiError> {
     let token = stored_token().ok_or_else(|| ApiError("not logged in".to_string()))?;
-    let resp = gloo_net::http::Request::get(&format!("{}/projects?member=me", api_base()))
+    let resp = gloo_net::http::Request::get(&format!("{}{}", api_base(), path))
         .header("Authorization", &format!("Bearer {}", token))
         .send()
         .await
@@ -125,11 +137,119 @@ pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
         return Err(ApiError("session expired, please log in again".to_string()));
     }
     if !resp.ok() {
-        return Err(ApiError(format!(
-            "Could not load projects ({})",
-            resp.status()
-        )));
+        return Err(ApiError(format!("Request failed ({})", resp.status())));
     }
 
     resp.json().await.map_err(|e| ApiError(e.to_string()))
+}
+
+pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
+    authed_get("/projects?member=me").await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Membership {
+    pub id: i64,
+    pub full_name_display: String,
+    pub role_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct UsStatus {
+    pub id: i64,
+    pub name: String,
+    pub color: String,
+    pub order: i64,
+    pub is_closed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ProjectDetail {
+    pub id: i64,
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub members: Vec<Membership>,
+    pub us_statuses: Vec<UsStatus>,
+}
+
+pub async fn get_project(id: i64) -> Result<ProjectDetail, ApiError> {
+    authed_get(&format!("/projects/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct StatusExtraInfo {
+    pub name: String,
+    pub color: String,
+    pub is_closed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Milestone {
+    pub id: i64,
+    pub name: String,
+    pub slug: String,
+    pub closed: bool,
+    pub estimated_start: String,
+    pub estimated_finish: String,
+}
+
+pub async fn list_milestones(project_id: i64) -> Result<Vec<Milestone>, ApiError> {
+    authed_get(&format!("/milestones?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct UserStory {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub status: i64,
+    pub status_extra_info: Option<StatusExtraInfo>,
+    pub milestone: Option<i64>,
+    pub is_closed: bool,
+}
+
+/// Stories not yet assigned to a sprint — the backlog pool.
+pub async fn list_backlog_user_stories(project_id: i64) -> Result<Vec<UserStory>, ApiError> {
+    authed_get(&format!(
+        "/userstories?project={project_id}&milestone=null"
+    ))
+    .await
+}
+
+/// All of a project's stories, for grouping by status into kanban columns.
+pub async fn list_kanban_user_stories(project_id: i64) -> Result<Vec<UserStory>, ApiError> {
+    authed_get(&format!("/userstories?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Issue {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub status: i64,
+    pub status_extra_info: Option<StatusExtraInfo>,
+    pub is_closed: bool,
+}
+
+pub async fn list_issues(project_id: i64) -> Result<Vec<Issue>, ApiError> {
+    authed_get(&format!("/issues?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct IssueDetail {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub description: String,
+    pub status: i64,
+    pub status_extra_info: Option<StatusExtraInfo>,
+    pub is_closed: bool,
+}
+
+pub async fn get_issue(id: i64) -> Result<IssueDetail, ApiError> {
+    authed_get(&format!("/issues/{id}")).await
 }
