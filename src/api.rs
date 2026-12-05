@@ -143,6 +143,63 @@ async fn authed_get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, Api
     resp.json().await.map_err(|e| ApiError(e.to_string()))
 }
 
+async fn authed_send<T: serde::de::DeserializeOwned>(
+    method: gloo_net::http::Method,
+    path: &str,
+    body: &serde_json::Value,
+) -> Result<T, ApiError> {
+    let token = stored_token().ok_or_else(|| ApiError("not logged in".to_string()))?;
+    let req = gloo_net::http::RequestBuilder::new(&format!("{}{}", api_base(), path))
+        .method(method)
+        .header("Authorization", &format!("Bearer {}", token))
+        .json(body)
+        .map_err(|e| ApiError(e.to_string()))?;
+    let resp = req.send().await.map_err(|e| ApiError(e.to_string()))?;
+
+    if resp.status() == 401 {
+        clear_token();
+        return Err(ApiError("session expired, please log in again".to_string()));
+    }
+    if !resp.ok() {
+        return Err(ApiError(format!("Request failed ({})", resp.status())));
+    }
+
+    resp.json().await.map_err(|e| ApiError(e.to_string()))
+}
+
+async fn authed_post<T: serde::de::DeserializeOwned>(
+    path: &str,
+    body: &serde_json::Value,
+) -> Result<T, ApiError> {
+    authed_send(gloo_net::http::Method::POST, path, body).await
+}
+
+async fn authed_patch<T: serde::de::DeserializeOwned>(
+    path: &str,
+    body: &serde_json::Value,
+) -> Result<T, ApiError> {
+    authed_send(gloo_net::http::Method::PATCH, path, body).await
+}
+
+async fn authed_delete(path: &str) -> Result<(), ApiError> {
+    let token = stored_token().ok_or_else(|| ApiError("not logged in".to_string()))?;
+    let resp = gloo_net::http::RequestBuilder::new(&format!("{}{}", api_base(), path))
+        .method(gloo_net::http::Method::DELETE)
+        .header("Authorization", &format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| ApiError(e.to_string()))?;
+
+    if resp.status() == 401 {
+        clear_token();
+        return Err(ApiError("session expired, please log in again".to_string()));
+    }
+    if !resp.ok() {
+        return Err(ApiError(format!("Request failed ({})", resp.status())));
+    }
+    Ok(())
+}
+
 pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
     authed_get("/projects?member=me").await
 }
@@ -163,6 +220,19 @@ pub struct UsStatus {
     pub is_closed: bool,
 }
 
+/// Shared shape for task/issue statuses, issue types, priorities and
+/// severities: the backend sends each straight from its own DB row, and
+/// `is_closed` genuinely doesn't exist on priority/severity/type rows.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct NamedStatus {
+    pub id: i64,
+    pub name: String,
+    pub color: String,
+    pub order: i64,
+    #[serde(default)]
+    pub is_closed: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ProjectDetail {
     pub id: i64,
@@ -171,6 +241,12 @@ pub struct ProjectDetail {
     pub description: String,
     pub members: Vec<Membership>,
     pub us_statuses: Vec<UsStatus>,
+    pub task_statuses: Vec<NamedStatus>,
+    pub issue_statuses: Vec<NamedStatus>,
+    pub issue_types: Vec<NamedStatus>,
+    pub priorities: Vec<NamedStatus>,
+    pub severities: Vec<NamedStatus>,
+    pub epic_statuses: Vec<NamedStatus>,
 }
 
 pub async fn get_project(id: i64) -> Result<ProjectDetail, ApiError> {
@@ -208,6 +284,9 @@ pub struct UserStory {
     pub status_extra_info: Option<StatusExtraInfo>,
     pub milestone: Option<i64>,
     pub is_closed: bool,
+    pub backlog_order: i64,
+    pub kanban_order: i64,
+    pub project: i64,
 }
 
 /// Stories not yet assigned to a sprint — the backlog pool.
@@ -221,6 +300,47 @@ pub async fn list_backlog_user_stories(project_id: i64) -> Result<Vec<UserStory>
 /// All of a project's stories, for grouping by status into kanban columns.
 pub async fn list_kanban_user_stories(project_id: i64) -> Result<Vec<UserStory>, ApiError> {
     authed_get(&format!("/userstories?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct UserStoryDetail {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub description: String,
+    pub status: i64,
+    pub status_extra_info: Option<StatusExtraInfo>,
+    pub milestone: Option<i64>,
+    pub is_closed: bool,
+    pub project: i64,
+}
+
+pub async fn get_user_story(id: i64) -> Result<UserStoryDetail, ApiError> {
+    authed_get(&format!("/userstories/{id}")).await
+}
+
+pub async fn create_user_story(
+    project_id: i64,
+    subject: &str,
+    status: Option<i64>,
+) -> Result<UserStoryDetail, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "subject": subject, "status": status });
+    authed_post("/userstories", &body).await
+}
+
+/// `patch` carries only the fields being changed (`subject`, `description`,
+/// `status`, `backlog_order`, `kanban_order`, or `comment` to add one) —
+/// the backend only updates what's present.
+pub async fn update_user_story(
+    id: i64,
+    patch: serde_json::Value,
+) -> Result<UserStoryDetail, ApiError> {
+    authed_patch(&format!("/userstories/{id}"), &patch).await
+}
+
+pub async fn delete_user_story(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/userstories/{id}")).await
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -252,4 +372,151 @@ pub struct IssueDetail {
 
 pub async fn get_issue(id: i64) -> Result<IssueDetail, ApiError> {
     authed_get(&format!("/issues/{id}")).await
+}
+
+pub async fn create_issue(project_id: i64, subject: &str) -> Result<IssueDetail, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "subject": subject });
+    authed_post("/issues", &body).await
+}
+
+pub async fn update_issue(id: i64, patch: serde_json::Value) -> Result<IssueDetail, ApiError> {
+    authed_patch(&format!("/issues/{id}"), &patch).await
+}
+
+pub async fn delete_issue(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/issues/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Task {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub description: String,
+    pub status: i64,
+    pub status_extra_info: Option<StatusExtraInfo>,
+    pub is_closed: bool,
+    pub user_story: Option<i64>,
+}
+
+pub async fn list_tasks_for_story(user_story_id: i64) -> Result<Vec<Task>, ApiError> {
+    authed_get(&format!("/tasks?user_story={user_story_id}")).await
+}
+
+pub async fn create_task(
+    project_id: i64,
+    user_story_id: i64,
+    subject: &str,
+    status: Option<i64>,
+) -> Result<Task, ApiError> {
+    let body = serde_json::json!({
+        "project": project_id,
+        "user_story": user_story_id,
+        "subject": subject,
+        "status": status,
+    });
+    authed_post("/tasks", &body).await
+}
+
+pub async fn update_task(id: i64, patch: serde_json::Value) -> Result<Task, ApiError> {
+    authed_patch(&format!("/tasks/{id}"), &patch).await
+}
+
+pub async fn delete_task(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/tasks/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CommentAuthor {
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Comment {
+    pub id: i64,
+    pub created_at: String,
+    #[serde(default)]
+    pub comment_html: String,
+    pub user: CommentAuthor,
+}
+
+/// `kind` is the history endpoint's resource name: "userstory", "task",
+/// "issue" or "epic". Adding a comment is a normal PATCH on the resource
+/// itself with a `comment` field — the backend turns that into a history
+/// entry, there's no separate "create comment" endpoint.
+pub async fn list_comments(kind: &str, id: i64) -> Result<Vec<Comment>, ApiError> {
+    authed_get(&format!("/history/{kind}/{id}?type=comment")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Epic {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub color: String,
+    pub is_closed: bool,
+    pub status: Option<i64>,
+    pub status_extra_info: Option<StatusExtraInfo>,
+}
+
+pub async fn list_epics(project_id: i64) -> Result<Vec<Epic>, ApiError> {
+    authed_get(&format!("/epics?project={project_id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct EpicDetail {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_: i64,
+    pub subject: String,
+    pub description: String,
+    pub color: String,
+    pub is_closed: bool,
+    pub status: Option<i64>,
+    pub status_extra_info: Option<StatusExtraInfo>,
+}
+
+pub async fn get_epic(id: i64) -> Result<EpicDetail, ApiError> {
+    authed_get(&format!("/epics/{id}")).await
+}
+
+pub async fn create_epic(project_id: i64, subject: &str) -> Result<EpicDetail, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "subject": subject });
+    authed_post("/epics", &body).await
+}
+
+pub async fn update_epic(id: i64, patch: serde_json::Value) -> Result<EpicDetail, ApiError> {
+    authed_patch(&format!("/epics/{id}"), &patch).await
+}
+
+pub async fn delete_epic(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/epics/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct EpicRelatedStory {
+    pub user_story: i64,
+}
+
+pub async fn list_epic_related_stories(epic_id: i64) -> Result<Vec<EpicRelatedStory>, ApiError> {
+    authed_get(&format!("/epics/{epic_id}/related_userstories")).await
+}
+
+pub async fn link_epic_to_story(epic_id: i64, user_story_id: i64) -> Result<(), ApiError> {
+    let body = serde_json::json!({ "user_story": user_story_id });
+    authed_post::<serde_json::Value>(
+        &format!("/epics/{epic_id}/related_userstories"),
+        &body,
+    )
+    .await?;
+    Ok(())
+}
+
+pub async fn unlink_epic_from_story(epic_id: i64, user_story_id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!(
+        "/epics/{epic_id}/related_userstories/{user_story_id}"
+    ))
+    .await
 }
