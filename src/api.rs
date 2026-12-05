@@ -964,3 +964,66 @@ pub async fn create_points(
     let body = serde_json::json!({ "project": project_id, "name": name, "value": value });
     authed_post("/points", &body).await
 }
+
+/// The fixed set of per-role permission strings `Role.permissions` accepts
+/// (`MEMBERS_PERMISSIONS` in taiga-back's `permissions/choices.py`, a code
+/// constant rather than a server setting, so the server validates against
+/// this exact list and it's safe to mirror client-side). `ADMINS_PERMISSIONS`
+/// (project/member/role admin) aren't included: the model field's `choices`
+/// only allows `MEMBERS_PERMISSIONS` values.
+pub const MEMBER_PERMISSIONS: &[(&str, &str)] = &[
+    ("view_project", "View project"),
+    ("view_milestones", "View milestones"),
+    ("add_milestone", "Add milestone"),
+    ("modify_milestone", "Modify milestone"),
+    ("delete_milestone", "Delete milestone"),
+    ("view_epics", "View epic"),
+    ("add_epic", "Add epic"),
+    ("modify_epic", "Modify epic"),
+    ("comment_epic", "Comment epic"),
+    ("delete_epic", "Delete epic"),
+    ("view_us", "View user story"),
+    ("add_us", "Add user story"),
+    ("modify_us", "Modify user story"),
+    ("comment_us", "Comment user story"),
+    ("delete_us", "Delete user story"),
+    ("view_tasks", "View tasks"),
+    ("add_task", "Add task"),
+    ("modify_task", "Modify task"),
+    ("comment_task", "Comment task"),
+    ("delete_task", "Delete task"),
+    ("view_issues", "View issues"),
+    ("add_issue", "Add issue"),
+    ("modify_issue", "Modify issue"),
+    ("comment_issue", "Comment issue"),
+    ("delete_issue", "Delete issue"),
+    ("view_wiki_pages", "View wiki pages"),
+    ("add_wiki_page", "Add wiki page"),
+    ("modify_wiki_page", "Modify wiki page"),
+    ("comment_wiki_page", "Comment wiki page"),
+    ("delete_wiki_page", "Delete wiki page"),
+    ("view_wiki_links", "View wiki links"),
+    ("add_wiki_link", "Add wiki link"),
+    ("modify_wiki_link", "Modify wiki link"),
+    ("delete_wiki_link", "Delete wiki link"),
+];
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct RoleDetail {
+    pub id: i64,
+    pub name: String,
+    #[serde(default)]
+    pub permissions: Vec<String>,
+}
+
+pub async fn list_role_details(project_id: i64) -> Result<Vec<RoleDetail>, ApiError> {
+    authed_get(&format!("/roles?project={project_id}")).await
+}
+
+pub async fn update_role_permissions(
+    id: i64,
+    permissions: Vec<String>,
+) -> Result<RoleDetail, ApiError> {
+    let body = serde_json::json!({ "permissions": permissions });
+    authed_patch(&format!("/roles/{id}"), &body).await
+}
