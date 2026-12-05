@@ -2,10 +2,10 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::pages::{
-    backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail,
-    issues::IssueList, kanban::Kanban, login::Login, project_detail::ProjectDetail,
-    notifications::Notifications, profile::Profile, project_settings::ProjectSettings,
-    projects::Projects, user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
+    backlog::Backlog, epics::EpicDetail, epics::EpicList, issues::IssueDetail, issues::IssueList,
+    kanban::Kanban, login::Login, notifications::Notifications, profile::Profile,
+    project_detail::ProjectDetail, project_settings::ProjectSettings, projects::Projects,
+    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");

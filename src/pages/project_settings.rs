@@ -1,12 +1,14 @@
 use dioxus::prelude::*;
 
-use crate::api::{self, MembershipDetail, ProjectDetail, Role};
+use crate::api::{self, CustomAttributeDef, MembershipDetail, ProjectDetail, Role};
 
 #[component]
 pub fn ProjectSettings(id: i64) -> Element {
     let project = use_resource(move || async move { api::get_project(id).await });
     let mut members = use_resource(move || async move { api::list_memberships(id).await });
     let roles = use_resource(move || async move { api::list_roles(id).await });
+    let mut custom_attrs =
+        use_resource(move || async move { api::list_us_custom_attributes(id).await });
 
     rsx! {
         div { class: "project-settings-page",
@@ -29,6 +31,93 @@ pub fn ProjectSettings(id: i64) -> Element {
                 (Some(Err(e)), _) | (_, Some(Err(e))) => rsx! { p { class: "error", "{e}" } },
                 _ => rsx! { p { "Loading..." } },
             }
+            h2 { "User story custom fields" }
+            p { class: "hint", "Task/issue/epic custom fields follow the same pattern and aren't built yet." }
+            match &*custom_attrs.read() {
+                Some(Ok(attrs)) => rsx! {
+                    CustomAttributesSection {
+                        project_id: id,
+                        attrs: attrs.clone(),
+                        on_changed: move |_| { custom_attrs.restart(); },
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
+            }
+        }
+    }
+}
+
+#[component]
+fn CustomAttributesSection(
+    project_id: i64,
+    attrs: Vec<CustomAttributeDef>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut name = use_signal(String::new);
+    let mut type_ = use_signal(|| "text".to_string());
+
+    let add = move |_| {
+        let n = name();
+        let t = type_();
+        if n.trim().is_empty() {
+            return;
+        }
+        spawn(async move {
+            if api::create_us_custom_attribute(project_id, &n, &t)
+                .await
+                .is_ok()
+            {
+                name.set(String::new());
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        ul { class: "custom-attribute-list",
+            for a in attrs {
+                CustomAttributeRow { attr: a, on_changed }
+            }
+        }
+        div { class: "add-custom-attribute",
+            input {
+                placeholder: "Field name",
+                value: "{name}",
+                oninput: move |e| name.set(e.value()),
+            }
+            select {
+                onchange: move |e| type_.set(e.value()),
+                option { value: "text", "Text" }
+                option { value: "multiline", "Multi-line text" }
+                option { value: "richtext", "Rich text" }
+                option { value: "date", "Date" }
+                option { value: "url", "Url" }
+                option { value: "dropdown", "Dropdown" }
+                option { value: "checkbox", "Checkbox" }
+                option { value: "number", "Number" }
+            }
+            button { onclick: add, "Add field" }
+        }
+    }
+}
+
+#[component]
+fn CustomAttributeRow(attr: CustomAttributeDef, on_changed: EventHandler<()>) -> Element {
+    let id = attr.id;
+    let remove = move |_| {
+        spawn(async move {
+            if api::delete_us_custom_attribute(id).await.is_ok() {
+                on_changed.call(());
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            "{attr.name}"
+            " (" "{attr.type_}" ")"
+            button { class: "danger", onclick: remove, "Remove" }
         }
     }
 }

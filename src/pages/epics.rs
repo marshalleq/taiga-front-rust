@@ -137,7 +137,8 @@ fn EpicDetailView(epic: EpicDetailData, project_id: i64, on_changed: EventHandle
 /// directly rather than offering a picker (Phase 3 territory).
 #[component]
 fn EpicStoriesSection(project_id: i64, epic_id: i64) -> Element {
-    let mut linked = use_resource(move || async move { api::list_epic_related_stories(epic_id).await });
+    let mut linked =
+        use_resource(move || async move { api::list_epic_related_stories(epic_id).await });
     let mut story_id_input = use_signal(String::new);
 
     let link_story = move |_| {

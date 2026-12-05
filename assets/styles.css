@@ -36,3 +36,6 @@ button.danger { background: #b00020; color: #fff; border: none; border-radius: 4
 .member-settings-list { list-style: none; padding: 0; }
 .member-settings-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
 .add-member { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.custom-attribute-list { list-style: none; padding: 0; }
+.custom-attribute-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
+.add-custom-attribute { display: flex; gap: 0.5rem; margin-top: 1rem; }

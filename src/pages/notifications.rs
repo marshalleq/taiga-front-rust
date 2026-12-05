@@ -4,7 +4,8 @@ use crate::api::{self, WebNotification};
 
 #[component]
 pub fn Notifications() -> Element {
-    let mut notifications = use_resource(move || async move { api::list_notifications(false).await });
+    let mut notifications =
+        use_resource(move || async move { api::list_notifications(false).await });
 
     let mark_all_read = move |_| {
         spawn(async move {

@@ -101,10 +101,7 @@ pub async fn login(username: &str, password: &str) -> Result<String, ApiError> {
         .map_err(|e| ApiError(e.to_string()))?;
 
     if !resp.ok() {
-        return Err(ApiError(format!(
-            "Login failed ({})",
-            resp.status()
-        )));
+        return Err(ApiError(format!("Login failed ({})", resp.status())));
     }
 
     let parsed: LoginResponse = resp.json().await.map_err(|e| ApiError(e.to_string()))?;
@@ -121,7 +118,11 @@ pub fn safe_css_color(color: &str) -> &str {
     let is_hex_color = matches!(color.len(), 4 | 5 | 7 | 9)
         && color.starts_with('#')
         && color[1..].chars().all(|c| c.is_ascii_hexdigit());
-    if is_hex_color { color } else { "#888888" }
+    if is_hex_color {
+        color
+    } else {
+        "#888888"
+    }
 }
 
 async fn authed_get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, ApiError> {
@@ -291,10 +292,7 @@ pub struct UserStory {
 
 /// Stories not yet assigned to a sprint — the backlog pool.
 pub async fn list_backlog_user_stories(project_id: i64) -> Result<Vec<UserStory>, ApiError> {
-    authed_get(&format!(
-        "/userstories?project={project_id}&milestone=null"
-    ))
-    .await
+    authed_get(&format!("/userstories?project={project_id}&milestone=null")).await
 }
 
 /// All of a project's stories, for grouping by status into kanban columns.
@@ -506,11 +504,8 @@ pub async fn list_epic_related_stories(epic_id: i64) -> Result<Vec<EpicRelatedSt
 
 pub async fn link_epic_to_story(epic_id: i64, user_story_id: i64) -> Result<(), ApiError> {
     let body = serde_json::json!({ "user_story": user_story_id });
-    authed_post::<serde_json::Value>(
-        &format!("/epics/{epic_id}/related_userstories"),
-        &body,
-    )
-    .await?;
+    authed_post::<serde_json::Value>(&format!("/epics/{epic_id}/related_userstories"), &body)
+        .await?;
     Ok(())
 }
 
@@ -659,4 +654,60 @@ pub async fn invite_member(
 
 pub async fn remove_membership(id: i64) -> Result<(), ApiError> {
     authed_delete(&format!("/memberships/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CustomAttributeDef {
+    pub id: i64,
+    pub name: String,
+    pub description: String,
+    #[serde(rename = "type")]
+    pub type_: String,
+}
+
+pub async fn list_us_custom_attributes(
+    project_id: i64,
+) -> Result<Vec<CustomAttributeDef>, ApiError> {
+    authed_get(&format!(
+        "/userstory-custom-attributes?project={project_id}"
+    ))
+    .await
+}
+
+pub async fn create_us_custom_attribute(
+    project_id: i64,
+    name: &str,
+    type_: &str,
+) -> Result<CustomAttributeDef, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "name": name, "type": type_, "description": "" });
+    authed_post("/userstory-custom-attributes", &body).await
+}
+
+pub async fn delete_us_custom_attribute(id: i64) -> Result<(), ApiError> {
+    authed_delete(&format!("/userstory-custom-attributes/{id}")).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct CustomAttributesValues {
+    pub attributes_values: serde_json::Value,
+    pub version: i64,
+}
+
+pub async fn get_us_custom_attributes_values(
+    us_id: i64,
+) -> Result<CustomAttributesValues, ApiError> {
+    authed_get(&format!("/userstories/custom-attributes-values/{us_id}")).await
+}
+
+pub async fn update_us_custom_attributes_values(
+    us_id: i64,
+    attributes_values: serde_json::Value,
+    version: i64,
+) -> Result<CustomAttributesValues, ApiError> {
+    let body = serde_json::json!({ "attributes_values": attributes_values, "version": version });
+    authed_patch(
+        &format!("/userstories/custom-attributes-values/{us_id}"),
+        &body,
+    )
+    .await
 }
