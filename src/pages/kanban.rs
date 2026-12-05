@@ -35,7 +35,7 @@ fn KanbanBoard(statuses: Vec<UsStatus>, stories: Vec<UserStory>) -> Element {
         div { class: "kanban-board",
             for status in ordered {
                 div { class: "kanban-column",
-                    h3 { style: "border-color:{status.color}", "{status.name}" }
+                    h3 { style: "border-color:{api::safe_css_color(&status.color)}", "{status.name}" }
                     ul {
                         for s in by_status.remove(&status.id).unwrap_or_default() {
                             li { "#{s.ref_} {s.subject}" }

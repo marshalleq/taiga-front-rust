@@ -112,6 +112,18 @@ pub async fn login(username: &str, password: &str) -> Result<String, ApiError> {
     Ok(parsed.auth_token)
 }
 
+/// Status/point colors come from the backend as free-text fields project
+/// members can set, and get interpolated straight into a `style` attribute
+/// for the color swatch. Reject anything that isn't a plain hex color before
+/// it reaches CSS, so a malicious color string can't inject other CSS
+/// properties or selectors.
+pub fn safe_css_color(color: &str) -> &str {
+    let is_hex_color = matches!(color.len(), 4 | 5 | 7 | 9)
+        && color.starts_with('#')
+        && color[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if is_hex_color { color } else { "#888888" }
+}
+
 async fn authed_get<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, ApiError> {
     let token = stored_token().ok_or_else(|| ApiError("not logged in".to_string()))?;
     let resp = gloo_net::http::Request::get(&format!("{}{}", api_base(), path))

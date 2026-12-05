@@ -33,7 +33,7 @@ fn IssueTable(issues: Vec<Issue>, project_id: i64) -> Element {
                         " {issue.subject}"
                     }
                     if let Some(info) = &issue.status_extra_info {
-                        span { class: "status-badge", style: "background:{info.color}", "{info.name}" }
+                        span { class: "status-badge", style: "background:{api::safe_css_color(&info.color)}", "{info.name}" }
                     }
                 }
             }
@@ -62,7 +62,7 @@ fn IssueDetailView(issue: IssueDetailData) -> Element {
     rsx! {
         h1 { "#{issue.ref_} {issue.subject}" }
         if let Some(info) = &issue.status_extra_info {
-            span { class: "status-badge", style: "background:{info.color}", "{info.name}" }
+            span { class: "status-badge", style: "background:{api::safe_css_color(&info.color)}", "{info.name}" }
         }
         p { "{issue.description}" }
     }

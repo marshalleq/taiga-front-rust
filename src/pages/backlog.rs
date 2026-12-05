@@ -58,7 +58,7 @@ fn StoryList(stories: Vec<UserStory>) -> Element {
                     span { class: "ref", "#{s.ref_}" }
                     " {s.subject} "
                     if let Some(info) = &s.status_extra_info {
-                        span { class: "status-badge", style: "background:{info.color}", "{info.name}" }
+                        span { class: "status-badge", style: "background:{api::safe_css_color(&info.color)}", "{info.name}" }
                     }
                 }
             }
