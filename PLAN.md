@@ -123,10 +123,24 @@ Done this phase:
   `admin-project-restrictions`, `admin-project-default-values`): public/
   private toggle, "looking for people" + note, and the 8 `default_*`
   dropdowns for new-item defaults.
+- **User-level**: project search (`GET /search?project=...`, scoped to one
+  project, across epics/user stories/tasks/issues/wiki pages), discover
+  (`GET /projects?discover_mode=true&q=...`, public projects visible to an
+  anonymous user), per-user timeline (`GET /timeline/profile/{user_id}`,
+  linked from the Profile page), and history as its own section
+  (`GET /history/{kind}/{id}` without the `?type=comment` filter the
+  existing Comments section uses, so plain field-change entries show too —
+  added alongside Comments on user stories and issues; epics have neither,
+  unchanged from before).
+- **CSV export** (`admin-project-export`, `project-csv.jade`) for epics,
+  user stories, tasks and issues, with regenerate/revoke controls.
+  `taiga-back`'s csv actions are `AllowAny` — the uuid in the link is the
+  credential, not a login — so a leaked link needs revoking, not just a
+  password change; the UI says so next to the links.
 
 Still missing, roughly most- to least- likely to matter day-to-day:
 - **Points/estimation, swimlanes** — left out explicitly since Phase 2.
-  The project-level Points *definitions* list is now admin-editable (above),
+  The project-level Points *definitions* list is admin-editable (above),
   but per-role story-point estimation itself (the `RolePoints` junction
   table - assigning a point value per role when editing a user story) isn't
   built; swimlanes is a genuine Kanban layout change, also still open.
@@ -136,10 +150,6 @@ Still missing, roughly most- to least- likely to matter day-to-day:
   `transfer_request`/`transfer_start`/`transfer_accept`/`transfer_reject` is
   a real email-token round trip (the recipient needs a token mailed to
   them), not a plain form a UI can complete end-to-end alone.
-- **User-level**: search, discover (browse public projects), per-user
-  timeline (distinct from the project timeline already built), history as
-  its own page (today only visible inline as comments).
-- **CSV export** (`admin-project-export`, `project-csv.jade`).
 - **Third-party repo integrations** (bitbucket/github/gitlab/gogs commit/PR
   linking — distinct from webhooks, already done) — real but narrow
   audience; natural to defer alongside the importers decision, for the same
