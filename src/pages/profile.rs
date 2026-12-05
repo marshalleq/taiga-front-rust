@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api::{self, UserProfile};
+use crate::app::Route;
 
 #[component]
 pub fn Profile() -> Element {
@@ -11,6 +12,7 @@ pub fn Profile() -> Element {
             h1 { "Profile" }
             match &*profile.read() {
                 Some(Ok(p)) => rsx! {
+                    Link { to: Route::ProfileTimeline { id: p.id }, "My timeline" }
                     ProfileEditor { profile: p.clone(), on_changed: move |_| { profile.restart(); } }
                 },
                 Some(Err(e)) => rsx! { p { class: "error", "{e}" } },

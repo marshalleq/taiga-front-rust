@@ -135,6 +135,7 @@ fn UserStoryDetailView(
         h2 { "Attachments" }
         AttachmentsSection { project_id, user_story_id: story.id }
         CommentSection { kind: "userstory", resource_id: story.id }
+        HistorySection { kind: "userstory", resource_id: story.id }
     }
 }
 
@@ -507,6 +508,38 @@ pub fn CommentSection(kind: &'static str, resource_id: i64) -> Element {
                     oninput: move |e| new_comment.set(e.value()),
                 }
                 button { onclick: add_comment, "Comment" }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn HistorySection(kind: &'static str, resource_id: i64) -> Element {
+    let history = use_resource(move || async move { api::list_history(kind, resource_id).await });
+
+    rsx! {
+        div { class: "history-section",
+            h2 { "History" }
+            match &*history.read() {
+                Some(Ok(list)) => rsx! {
+                    ul { class: "comment-list",
+                        for h in list.clone() {
+                            li {
+                                strong { "{h.user.name.clone().unwrap_or_default()}" }
+                                " \u{b7} {h.created_at}"
+                                if !h.comment_html.is_empty() {
+                                    div { dangerous_inner_html: "{h.comment_html}" }
+                                } else if let Some(changed) = h.values_diff.as_object() {
+                                    p { class: "hint",
+                                        "Changed: {changed.keys().cloned().collect::<Vec<_>>().join(\", \")}"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                None => rsx! { p { "Loading..." } },
             }
         }
     }

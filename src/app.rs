@@ -4,9 +4,9 @@ use crate::api;
 use crate::pages::{
     backlog::Backlog, discover::Discover, epics::EpicDetail, epics::EpicList, issues::IssueDetail,
     issues::IssueList, kanban::Kanban, login::Login, notifications::Notifications,
-    profile::Profile, project_detail::ProjectDetail, project_settings::ProjectSettings,
-    projects::Projects, search::Search, taskboard::Taskboard, timeline::Timeline,
-    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
+    profile::Profile, profile_timeline::ProfileTimeline, project_detail::ProjectDetail,
+    project_settings::ProjectSettings, projects::Projects, search::Search, taskboard::Taskboard,
+    timeline::Timeline, user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -47,6 +47,8 @@ pub enum Route {
     ProjectSettings { id: i64 },
     #[route("/profile")]
     Profile,
+    #[route("/profile/timeline/:id")]
+    ProfileTimeline { id: i64 },
     #[route("/notifications")]
     Notifications,
     #[route("/discover")]
