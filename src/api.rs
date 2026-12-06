@@ -264,6 +264,8 @@ pub struct DashboardItem {
     pub project_extra_info: DashboardProjectInfo,
     #[serde(default)]
     pub status_extra_info: Option<DashboardStatusInfo>,
+    #[serde(default)]
+    pub assigned_to_extra_info: Option<DashboardUserInfo>,
     pub modified_date: String,
 }
 
@@ -272,6 +274,8 @@ pub struct DashboardProjectInfo {
     pub id: i64,
     pub name: String,
     pub slug: String,
+    #[serde(default)]
+    pub logo_small_url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -279,6 +283,13 @@ pub struct DashboardStatusInfo {
     pub name: String,
     #[serde(default)]
     pub color: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DashboardUserInfo {
+    pub full_name_display: String,
+    #[serde(default)]
+    pub photo: Option<String>,
 }
 
 pub async fn dashboard_assigned_epics(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
@@ -639,6 +650,10 @@ pub struct Task {
     #[serde(rename = "ref")]
     pub ref_: i64,
     pub subject: String,
+    // the `/tasks?user_story=` list endpoint omits this (only a single
+    // task's own GET includes it) - this struct is only ever used for
+    // that list today, so there's nothing to keep it in sync with.
+    #[serde(default)]
     pub description: String,
     pub status: i64,
     pub status_extra_info: Option<StatusExtraInfo>,

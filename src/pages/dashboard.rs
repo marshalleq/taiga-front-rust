@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::{self, DashboardItem, Project};
 use crate::app::Route;
+use crate::icons::{IconLike, IconPrivate, IconTeam, IconUser, IconWatch};
 
 #[derive(Clone, Copy, PartialEq)]
 enum ItemKind {
@@ -20,6 +21,12 @@ impl ItemKind {
             ItemKind::Issue => "Issue",
         }
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum FeedKind {
+    WorkingOn,
+    Watching,
 }
 
 struct DashboardData {
@@ -120,7 +127,8 @@ pub fn Dashboard() -> Element {
                                     "It feels empty, doesn't it? Start working with Taiga and you'll see here the stories, tasks and issues you are working on."
                                 }
                             } else {
-                                DashboardItemList { items: d.working_on.clone() }
+                                DashboardItemList { feed: FeedKind::WorkingOn, items: d.working_on.clone() }
+                                p { class: "no-hidden-items", "You have no hidden items" }
                             }
                         }
                         div { class: "dashboard-column",
@@ -130,7 +138,8 @@ pub fn Dashboard() -> Element {
                                     "Follow user stories, tasks, issues in your projects and be notified about their changes :)"
                                 }
                             } else {
-                                DashboardItemList { items: d.watching.clone() }
+                                DashboardItemList { feed: FeedKind::Watching, items: d.watching.clone() }
+                                p { class: "no-hidden-items", "You have no hidden items" }
                             }
                         }
                     }
@@ -149,19 +158,34 @@ pub fn Dashboard() -> Element {
 }
 
 #[component]
-fn DashboardItemList(items: Vec<(ItemKind, DashboardItem)>) -> Element {
+fn DashboardItemList(feed: FeedKind, items: Vec<(ItemKind, DashboardItem)>) -> Element {
     rsx! {
         ul { class: "dashboard-item-list",
             for (kind , item) in items {
                 li {
-                    span { class: "dashboard-item-kind", "{kind.label()}" }
-                    DashboardItemLink { kind, item: item.clone() }
-                    span { class: "dashboard-item-project", " \u{b7} {item.project_extra_info.name}" }
-                    if let Some(status) = &item.status_extra_info {
-                        span {
-                            class: "dashboard-item-status",
-                            style: "background:{api::safe_css_color(&status.color)}",
-                            "{status.name}"
+                    if feed == FeedKind::WorkingOn {
+                        ProjectLogo {
+                            logo: item.project_extra_info.logo_small_url.clone(),
+                            name: item.project_extra_info.name.clone(),
+                        }
+                    } else {
+                        UserAvatar { info: item.assigned_to_extra_info.clone() }
+                    }
+                    div { class: "dashboard-item-data",
+                        div { class: "dashboard-item-meta",
+                            span { class: "dashboard-item-project", "{item.project_extra_info.name}" }
+                            span { class: "dashboard-item-kind", "{kind.label()}" }
+                            if let Some(status) = &item.status_extra_info {
+                                span {
+                                    class: "dashboard-item-status",
+                                    style: "background:{api::safe_css_color(&status.color)}",
+                                    "{status.name}"
+                                }
+                            }
+                        }
+                        div { class: "dashboard-item-title",
+                            span { class: "dashboard-item-ref", "#{item.ref_num}" }
+                            DashboardItemLink { kind, item: item.clone() }
                         }
                     }
                 }
@@ -191,35 +215,66 @@ fn DashboardItemLink(kind: ItemKind, item: DashboardItem) -> Element {
     }
 }
 
+/// A small circular project logo, falling back to the project's initial
+/// letter if there's no logo or the image fails to load.
 #[component]
-fn ProjectCard(project: Project) -> Element {
-    let initial = project
-        .name
+fn ProjectLogo(logo: Option<String>, name: String) -> Element {
+    let mut failed = use_signal(|| false);
+    let initial = name
         .chars()
         .next()
         .unwrap_or('?')
         .to_uppercase()
         .to_string();
     rsx! {
+        div { class: "dashboard-avatar",
+            if let Some(url) = logo.filter(|_| !failed()) {
+                img { src: "{url}", alt: "", title: "{name}", onerror: move |_| failed.set(true) }
+            } else {
+                span { title: "{name}", "{initial}" }
+            }
+        }
+    }
+}
+
+/// The assignee's avatar for a Watching row, or a generic placeholder when
+/// the item has no assignee.
+#[component]
+fn UserAvatar(info: Option<api::DashboardUserInfo>) -> Element {
+    let mut failed = use_signal(|| false);
+    rsx! {
+        div { class: "dashboard-avatar",
+            if let Some(user) = &info {
+                if let Some(url) = user.photo.clone().filter(|_| !failed()) {
+                    img { src: "{url}", alt: "", title: "{user.full_name_display}", onerror: move |_| failed.set(true) }
+                } else {
+                    span { title: "{user.full_name_display}", IconUser {} }
+                }
+            } else {
+                span { title: "Unassigned", IconUser {} }
+            }
+        }
+    }
+}
+
+#[component]
+fn ProjectCard(project: Project) -> Element {
+    rsx! {
         div { class: "project-card",
             div { class: "project-card-header",
                 Link { to: Route::ProjectDetail { id: project.id }, class: "project-card-logo",
-                    if let Some(logo) = &project.logo_small_url {
-                        img { src: "{logo}", alt: "" }
-                    } else {
-                        span { "{initial}" }
-                    }
+                    ProjectLogo { logo: project.logo_small_url.clone(), name: project.name.clone() }
                 }
                 Link { to: Route::ProjectDetail { id: project.id }, class: "project-card-title",
                     "{project.name}"
-                    if project.is_private { span { class: "project-card-lock", title: "Private project", "\u{1f512}" } }
+                    if project.is_private { span { class: "project-card-lock", title: "Private project", IconPrivate {} } }
                 }
             }
             p { class: "project-card-description", "{project.description}" }
             div { class: "project-card-stats",
-                span { title: "Fans", "\u{2665} {project.total_fans}" }
-                span { title: "Watchers", "\u{1f441} {project.total_watchers}" }
-                span { title: "Members", "\u{1f465} {project.members.len()}" }
+                span { title: "Fans", IconLike {} "{project.total_fans}" }
+                span { title: "Watchers", IconWatch {} "{project.total_watchers}" }
+                span { title: "Members", IconTeam {} "{project.members.len()}" }
             }
         }
     }
