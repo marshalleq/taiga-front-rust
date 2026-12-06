@@ -44,14 +44,17 @@ jobs:
       - name: Decide whether this run trusts the build cache
         id: cache
         run: |
-          # The weekly rebuild's whole point is to catch base-image fixes a
-          # stale cache could hide, and a manual "bust_cache" run is someone
-          # explicitly asking for a from-scratch rebuild - both skip the
-          # cache entirely. Everything else (PRs, pushes to main) uses it.
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.bust_cache }}" = "true" ]; then
-            echo "no_cache=true" >> "$GITHUB_OUTPUT"
-          else
+          # Only a pull_request run may use the cache: it's never published,
+          # so a stale cached layer there costs nothing but a slower smoke
+          # test. Anything that actually publishes (a push to main, the
+          # weekly rebuild, or a manual run) always rebuilds from scratch,
+          # so a published image can never ship a base-image security fix
+          # that a cached layer was hiding. A manual "bust_cache" run skips
+          # the cache too, for the same from-scratch guarantee on demand.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ inputs.bust_cache }}" != "true" ]; then
             echo "no_cache=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "no_cache=true" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: docker/setup-buildx-action@v3
