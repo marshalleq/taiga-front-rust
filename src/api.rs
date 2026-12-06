@@ -1029,6 +1029,34 @@ pub async fn delete_lookup(path: &str, id: i64) -> Result<(), ApiError> {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Swimlane {
+    pub id: i64,
+    pub name: String,
+    pub order: i64,
+}
+
+pub async fn list_swimlanes(project_id: i64) -> Result<Vec<Swimlane>, ApiError> {
+    authed_get(&format!("/swimlanes?project={project_id}")).await
+}
+
+pub async fn create_swimlane(project_id: i64, name: &str) -> Result<Swimlane, ApiError> {
+    let body = serde_json::json!({ "project": project_id, "name": name });
+    authed_post("/swimlanes", &body).await
+}
+
+/// `move_to` is required by taiga-back's `MoveOnDestroySwimlaneMixin`
+/// whenever more than one swimlane remains on the project - its stories
+/// need a destination swimlane before this one can go. Deleting the last
+/// swimlane needs no `moveTo` (every story's swimlane becomes `None`).
+pub async fn delete_swimlane(id: i64, move_to: Option<i64>) -> Result<(), ApiError> {
+    let path = match move_to {
+        Some(target) => format!("/swimlanes/{id}?moveTo={target}"),
+        None => format!("/swimlanes/{id}"),
+    };
+    authed_delete(&path).await
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct PointsDef {
     pub id: i64,
     pub name: String,

@@ -105,6 +105,9 @@ pub fn ProjectSettings(id: i64) -> Element {
             }
             p { class: "hint", "Task custom fields follow the same pattern but aren't built yet - there's no task detail page to attach values to." }
             AdminLookupListsSection { project_id: id }
+            h2 { "Swimlanes" }
+            p { class: "hint", "Only the swimlane list itself (add/remove) - renaming an existing one and grouping the Kanban board into swimlane rows aren't built yet." }
+            SwimlanesSection { project_id: id }
             h2 { "Webhooks" }
             p { class: "hint", "Delivery logs aren't shown here - use \"Test\" to check a webhook fires." }
             match &*webhooks.read() {
@@ -379,6 +382,114 @@ fn AdminLookupListsSection(project_id: i64) -> Element {
             },
             Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
             None => rsx! { p { "Loading..." } },
+        }
+    }
+}
+
+#[component]
+fn SwimlanesSection(project_id: i64) -> Element {
+    let mut swimlanes = use_resource(move || async move { api::list_swimlanes(project_id).await });
+
+    let swimlanes_val = swimlanes.read().clone();
+    match &swimlanes_val {
+        Some(Ok(list)) => rsx! {
+            SwimlanesList {
+                project_id,
+                swimlanes: list.clone(),
+                on_changed: move |_| { swimlanes.restart(); },
+            }
+        },
+        Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+        None => rsx! { p { "Loading..." } },
+    }
+}
+
+#[component]
+fn SwimlanesList(
+    project_id: i64,
+    swimlanes: Vec<api::Swimlane>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let mut new_name = use_signal(String::new);
+    let mut error = use_signal(|| None::<String>);
+
+    let add = move |_| {
+        let name = new_name();
+        if name.trim().is_empty() {
+            return;
+        }
+        spawn(async move {
+            match api::create_swimlane(project_id, &name).await {
+                Ok(_) => {
+                    new_name.set(String::new());
+                    on_changed.call(());
+                }
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        if let Some(e) = error() {
+            p { class: "error", "{e}" }
+        }
+        ul { class: "role-points-list",
+            for s in swimlanes.clone() {
+                SwimlaneRow {
+                    others: swimlanes.iter().filter(|o| o.id != s.id).cloned().collect::<Vec<_>>(),
+                    swimlane: s,
+                    on_changed,
+                }
+            }
+        }
+        div { class: "field",
+            input {
+                placeholder: "New swimlane name",
+                value: "{new_name}",
+                oninput: move |e| new_name.set(e.value()),
+            }
+            button { onclick: add, "Add" }
+        }
+    }
+}
+
+#[component]
+fn SwimlaneRow(
+    swimlane: api::Swimlane,
+    others: Vec<api::Swimlane>,
+    on_changed: EventHandler<()>,
+) -> Element {
+    let id = swimlane.id;
+    let mut move_to = use_signal(|| others.first().map(|o| o.id));
+    let mut error = use_signal(|| None::<String>);
+
+    let remove = move |_| {
+        let target = move_to();
+        spawn(async move {
+            match api::delete_swimlane(id, target).await {
+                Ok(()) => on_changed.call(()),
+                Err(e) => error.set(Some(e.0)),
+            }
+        });
+    };
+
+    rsx! {
+        li {
+            strong { "{swimlane.name}" }
+            if let Some(e) = error() {
+                span { class: "error", " {e}" }
+            }
+            if !others.is_empty() {
+                " \u{b7} move its stories to "
+                select {
+                    onchange: move |e| { move_to.set(e.value().parse::<i64>().ok()); },
+                    for o in &others {
+                        option { value: "{o.id}", "{o.name}" }
+                    }
+                }
+            }
+            " "
+            button { onclick: remove, "Remove" }
         }
     }
 }
