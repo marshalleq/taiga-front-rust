@@ -1,53 +1,290 @@
-body { font-family: system-ui, sans-serif; margin: 2rem; }
-.login-page form { display: flex; flex-direction: column; gap: 0.5rem; max-width: 20rem; }
-.error { color: #b00020; }
+/* Design tokens taken from the real taiga-front theme
+   (app/themes/taiga/variables.scss) so this UI matches Taiga's
+   actual established look rather than inventing a new one. */
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('./fonts/Ubuntu-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('./fonts/Ubuntu-Medium.ttf') format('truetype');
+  font-weight: 600;
+}
+
+:root {
+  --primary: #25A28C;
+  --primary-dark: #1E8572;
+  --primary-lighter: #E9F6F3;
+  --secondary: #A7CB23;
+  --link: #008AA8;
+  --link-dark: #006C82;
+  --gray900: #2E3440;
+  --gray800: #3B4252;
+  --gray700: #434C5E;
+  --gray600: #4C566A;
+  --gray400: #D8DEE9;
+  --gray300: #E5E9F0;
+  --gray200: #ECEFF4;
+  --gray100: #F9F9FB;
+  --white: #FFFFFF;
+  --red: #E44057;
+  --red-bg: #FDEBEE;
+  --orange: #EA7B4B;
+  --yellow: #F6C95C;
+  --green: #93C45D;
+  --purple: #CA81BE;
+  --card: #FFF8E4;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Ubuntu', system-ui, sans-serif;
+  background: var(--gray100);
+  color: var(--gray900);
+  margin: 0;
+  line-height: 1.5;
+}
+
+#main { min-height: 100vh; }
+
+/* Every routed page's root div gets a centered reading column; the
+   full-bleed nav bars below break back out to the viewport edge. */
+#main > div {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 0 2rem 3rem;
+}
+
+h1, h2, h3 { font-weight: 600; line-height: 1.3; margin: 0 0 1rem; }
+h1 { color: var(--link); font-size: 1.8rem; padding-top: 1.5rem; }
+h2 { color: var(--gray800); font-size: 1.3rem; margin-top: 2rem; }
+h3 { color: var(--gray700); font-size: 1.05rem; }
+
+a, a:visited { color: var(--link); text-decoration: none; }
+a:hover { color: var(--link-dark); text-decoration: underline; }
+
+p { margin: 0 0 1rem; }
+
+/* Full-width top bars, breaking out of #main's centered column. */
+.global-nav, .project-nav {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-bottom: 1.5rem;
+  padding: 1rem calc(50vw - 32rem + 2rem);
+  background: var(--gray200);
+  border-bottom: 1px solid var(--gray300);
+  display: block;
+}
+.global-nav a, .project-nav a {
+  color: var(--gray700);
+  font-weight: 600;
+  text-decoration: none;
+}
+.global-nav a:hover, .project-nav a:hover {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.login-page h1 {
+  padding-top: 0;
+  font-size: 2.5rem;
+  color: var(--primary);
+}
+.login-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 20rem;
+  background: var(--white);
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(46, 52, 64, 0.1);
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+input, textarea, select {
+  border: 1px solid var(--gray400);
+  border-radius: 4px;
+  padding: 0.5rem 0.7rem;
+  background: var(--white);
+  color: var(--gray900);
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-lighter);
+}
+
+button {
+  background: var(--primary);
+  color: var(--white);
+  border: none;
+  border-radius: 4px;
+  padding: 0.6rem 1.3rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+button:hover:not(:disabled) { background: var(--primary-dark); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+button.danger { background: var(--red); }
+button.danger:hover:not(:disabled) { background: #C32F45; }
+
+.error {
+  color: var(--red);
+  background: var(--red-bg);
+  border-radius: 4px;
+  padding: 0.6rem 0.9rem;
+}
+
 .project-list { list-style: none; padding: 0; }
-.project-list li { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; }
-.project-nav { margin: 1rem 0; }
-.member-list, .story-list, .issue-list, .sprint-list, .export-list, .role-points-list { list-style: none; padding: 0; }
-.member-list li, .story-list li, .issue-list li, .sprint-list li, .export-list li, .role-points-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
-.ref { color: #888; margin-right: 0.3rem; }
-.status-badge { color: #fff; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.8rem; margin-left: 0.5rem; }
-.kanban-board { display: flex; gap: 1rem; overflow-x: auto; }
-.kanban-column { flex: 0 0 16rem; background: #f7f7f7; border-radius: 6px; padding: 0.5rem; }
-.kanban-column h3 { border-left: 4px solid #ccc; padding-left: 0.5rem; margin-top: 0; }
+.project-list li {
+  background: var(--white);
+  border: 1px solid var(--gray300);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 1px 2px rgba(46, 52, 64, 0.05);
+}
+.project-list li p { margin: 0.3rem 0 0; color: var(--gray600); }
+
+.project-nav { margin-top: 0; }
+
+.member-list, .story-list, .issue-list, .sprint-list, .export-list, .role-points-list,
+.task-list, .comment-list, .epic-list, .epic-story-list, .wiki-page-list,
+.notification-list, .member-settings-list, .custom-attribute-list, .webhook-list,
+.timeline-list, .attachment-list {
+  list-style: none;
+  padding: 0;
+}
+.member-list li, .story-list li, .issue-list li, .sprint-list li, .export-list li,
+.role-points-list li, .task-list li, .comment-list li, .epic-list li, .epic-story-list li,
+.wiki-page-list li, .notification-list li, .member-settings-list li,
+.custom-attribute-list li, .webhook-list li, .timeline-list li, .attachment-list li {
+  border-bottom: 1px solid var(--gray300);
+  padding: 0.65rem 0.25rem;
+}
+.member-list li:hover, .story-list li:hover, .issue-list li:hover, .sprint-list li:hover,
+.task-list li:hover, .comment-list li:hover, .epic-list li:hover, .epic-story-list li:hover,
+.wiki-page-list li:hover, .notification-list li:hover {
+  background: var(--gray100);
+}
+
+.ref { color: var(--gray600); margin-right: 0.3rem; font-weight: 600; }
+
+.status-badge {
+  color: #fff;
+  border-radius: 3px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-left: 0.5rem;
+}
+
+.kanban-board { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; }
+.kanban-column {
+  flex: 0 0 17rem;
+  background: var(--gray200);
+  border-radius: 6px;
+  padding: 0.75rem;
+}
+.kanban-column h3 {
+  border-left: 4px solid var(--primary);
+  padding-left: 0.6rem;
+  margin-top: 0;
+  color: var(--gray800);
+}
 .kanban-column ul { list-style: none; padding: 0; }
-.kanban-column li { background: #fff; border-radius: 4px; padding: 0.5rem; margin-bottom: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.1); cursor: grab; }
-.hint { color: #888; font-size: 0.9rem; }
-.field { margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.25rem; max-width: 30rem; }
-.field label { font-weight: 600; font-size: 0.85rem; }
+.kanban-column li {
+  background: var(--white);
+  border-radius: 4px;
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.6rem;
+  box-shadow: 0 1px 2px rgba(46, 52, 64, 0.12);
+  cursor: grab;
+}
+
+.hint { color: var(--gray600); font-size: 0.9rem; }
+
+.field { margin: 0.9rem 0; display: flex; flex-direction: column; gap: 0.3rem; max-width: 30rem; }
+.field label { font-weight: 600; font-size: 0.85rem; color: var(--gray700); }
 .field textarea { min-height: 5rem; }
-.actions { display: flex; gap: 0.5rem; margin: 1rem 0; }
-button.danger { background: #b00020; color: #fff; border: none; border-radius: 4px; padding: 0.4rem 0.8rem; }
-.task-list, .comment-list, .epic-list, .epic-story-list { list-style: none; padding: 0; }
-.task-list li, .comment-list li, .epic-list li, .epic-story-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+
+.actions { display: flex; gap: 0.6rem; margin: 1.2rem 0; }
+
 .task-closed { opacity: 0.5; text-decoration: line-through; }
-.drag-handle { color: #aaa; cursor: grab; margin-right: 0.5rem; }
-.epic-color-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.4rem; }
-.add-story, .add-task, .add-comment, .add-issue, .add-epic, .link-story, .add-wiki-page { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.wiki-page-list { list-style: none; padding: 0; }
-.wiki-page-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
-.wiki-editor { width: 100%; min-height: 20rem; font-family: monospace; }
-.global-nav { margin-bottom: 1rem; }
-.notification-list { list-style: none; padding: 0; }
-.notification-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
-.notification-unread { font-weight: 600; background: #f0f7ff; }
+.drag-handle { color: var(--gray400); cursor: grab; margin-right: 0.5rem; }
+.epic-color-dot {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  margin-right: 0.4rem;
+}
+
+.add-story, .add-task, .add-comment, .add-issue, .add-epic, .link-story, .add-wiki-page,
+.add-member, .add-custom-attribute, .add-webhook {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.wiki-editor {
+  width: 100%;
+  min-height: 20rem;
+  font-family: 'SF Mono', Menlo, monospace;
+  border: 1px solid var(--gray400);
+  border-radius: 4px;
+  padding: 0.75rem;
+}
+
+.notification-unread { font-weight: 600; background: var(--primary-lighter); }
 .event-type { text-transform: capitalize; }
-.member-settings-list { list-style: none; padding: 0; }
-.member-settings-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
-.add-member { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.custom-attribute-list { list-style: none; padding: 0; }
-.custom-attribute-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
-.add-custom-attribute { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.webhook-list { list-style: none; padding: 0; }
-.webhook-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
-.add-webhook { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.timeline-list { list-style: none; padding: 0; }
-.timeline-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+
+.member-settings-list li, .custom-attribute-list li, .webhook-list li, .attachment-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .taskboard-row { margin-bottom: 1.5rem; }
 .taskboard-row h3 { margin-bottom: 0.5rem; }
-.attachment-list { list-style: none; padding: 0; }
-.attachment-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; display: flex; gap: 0.5rem; align-items: center; }
-.role-editor { border: 1px solid #eee; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.75rem; }
-.role-permission-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.25rem; margin: 0.5rem 0; }
+
+.role-editor {
+  border: 1px solid var(--gray300);
+  border-radius: 6px;
+  padding: 0.9rem;
+  margin-bottom: 0.9rem;
+  background: var(--white);
+}
+.role-permission-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+}
 .role-permission { font-size: 0.85rem; display: flex; align-items: center; gap: 0.3rem; }
+
+.task-section, .comment-section, .history-section, .epic-stories-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gray300);
+}
