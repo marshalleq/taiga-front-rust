@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::api;
+use crate::icons::{IconBell, IconChevronDown, IconCompass, IconFolder, IconHelpCircle};
 use crate::pages::{
     backlog::Backlog, dashboard::Dashboard, discover::Discover, epics::EpicDetail, epics::EpicList,
     issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login,
@@ -117,6 +118,7 @@ fn GlobalHeader() -> Element {
                         button {
                             class: "header-dropdown-trigger",
                             onclick: move |_| toggle(OpenMenu::Projects),
+                            IconFolder {}
                             "Projects"
                         }
                         if open_menu() == OpenMenu::Projects {
@@ -146,14 +148,14 @@ fn GlobalHeader() -> Element {
                         to: Route::Discover,
                         class: "header-icon-link",
                         title: "Discover trending projects",
-                        "\u{1f9ed}"
+                        IconCompass {}
                     }
                     div { class: "header-dropdown",
                         button {
                             class: "header-icon-link",
                             title: "Help",
                             onclick: move |_| toggle(OpenMenu::Help),
-                            "?"
+                            IconHelpCircle {}
                         }
                         if open_menu() == OpenMenu::Help {
                             div { class: "header-dropdown-menu",
@@ -171,7 +173,7 @@ fn GlobalHeader() -> Element {
                             class: "header-icon-link",
                             title: "Notifications",
                             onclick: move |_| toggle(OpenMenu::Notifications),
-                            "\u{1f514}"
+                            IconBell {}
                             if unread_count > 0 {
                                 span { class: "header-badge", "{unread_count}" }
                             }
@@ -201,9 +203,10 @@ fn GlobalHeader() -> Element {
                     }
                     div { class: "header-dropdown",
                         button {
-                            class: "app-header-avatar",
+                            class: "header-profile-trigger",
                             onclick: move |_| toggle(OpenMenu::Profile),
-                            "{initial}"
+                            span { class: "app-header-avatar", "{initial}" }
+                            IconChevronDown {}
                         }
                         if open_menu() == OpenMenu::Profile {
                             div { class: "header-dropdown-menu",
