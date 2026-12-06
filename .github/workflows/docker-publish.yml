@@ -10,6 +10,11 @@ on:
     # Weekly rebuild so that base image fixes are picked up and published.
     - cron: '41 3 * * 0'
   workflow_dispatch:
+    inputs:
+      bust_cache:
+        description: Ignore the build cache (a kick, if a rebuild looks stale)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,8 +41,35 @@ jobs:
             cargo clippy --target wasm32-unknown-unknown -- -D warnings
           "
 
+      - name: Decide whether this run trusts the build cache
+        id: cache
+        run: |
+          # Only a pull_request run may use the cache: it's never published,
+          # so a stale cached layer there costs nothing but a slower smoke
+          # test. Anything that actually publishes (a push to main, the
+          # weekly rebuild, or a manual run) always rebuilds from scratch,
+          # so a published image can never ship a base-image security fix
+          # that a cached layer was hiding. A manual "bust_cache" run skips
+          # the cache too, for the same from-scratch guarantee on demand.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ inputs.bust_cache }}" != "true" ]; then
+            echo "no_cache=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "no_cache=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
       - name: Build image
-        run: docker build --pull --no-cache -f docker/Dockerfile -t app:ci .
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          pull: true
+          no-cache: ${{ steps.cache.outputs.no_cache }}
+          cache-from: ${{ steps.cache.outputs.no_cache == 'false' && 'type=gha' || '' }}
+          cache-to: ${{ steps.cache.outputs.no_cache == 'false' && 'type=gha,mode=max' || '' }}
+          tags: app:ci
+          load: true
 
       - name: Smoke test
         run: .github/scripts/smoke-test.sh app:ci
