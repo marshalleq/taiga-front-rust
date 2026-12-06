@@ -137,13 +137,26 @@ Done this phase:
   `taiga-back`'s csv actions are `AllowAny` — the uuid in the link is the
   credential, not a login — so a leaked link needs revoking, not just a
   password change; the UI says so next to the links.
+- **Per-role story-point estimation** (the `RolePoints` junction table) —
+  a user story's `points` field is `{role_id: points_id}`, one entry per
+  "computable" role, auto-created server-side on first save. One dropdown
+  per role on the user story page, sourced from the project's Points
+  definitions list.
+- **Swimlane list admin** (add/remove) — `GET/POST/DELETE
+  /swimlanes?project=...` is plain CRUD, a real backend distinct from the
+  Kanban-board layout change below. Renaming an existing swimlane isn't
+  built. Deleting when more than one swimlane remains requires picking
+  another to move that swimlane's stories to first (`moveTo`); deleting
+  the last one doesn't.
 
-Still missing, roughly most- to least- likely to matter day-to-day:
-- **Points/estimation, swimlanes** — left out explicitly since Phase 2.
-  The project-level Points *definitions* list is admin-editable (above),
-  but per-role story-point estimation itself (the `RolePoints` junction
-  table - assigning a point value per role when editing a user story) isn't
-  built; swimlanes is a genuine Kanban layout change, also still open.
+Still missing:
+- **Kanban board grouped into swimlane rows** — the swimlane *list* is now
+  admin-editable (above), but the Kanban board itself still renders one
+  flat column per status; it doesn't group stories into swimlane rows at
+  all. This is a genuine layout/rendering change to the Kanban page, not a
+  missing endpoint, and bigger than everything else on this list — it
+  deserves its own scoping pass rather than being treated as the next
+  quick slice.
 - **Task custom fields** — blocked on a task detail page existing; today
   tasks are inline rows only (on the user story page and the taskboard).
 - **Ownership transfer** (`admin-project-change-owner`) — `taiga-back`'s
