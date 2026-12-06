@@ -49,9 +49,62 @@ body {
 
 #main { min-height: 100vh; }
 
+/* Shared top bar (every page except login, which opts out of the layout). */
+.app-header {
+  width: 100%;
+  background: var(--white);
+  border-bottom: 1px solid var(--gray300);
+  display: flex;
+  justify-content: center;
+}
+.app-header-inner {
+  width: 100%;
+  max-width: 64rem;
+  padding: 0.85rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.app-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: var(--gray900) !important;
+}
+.app-logo:hover { color: var(--gray900) !important; text-decoration: none; }
+.app-logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.app-header-nav { display: flex; align-items: center; gap: 1.5rem; }
+.app-header-nav a { color: var(--gray700); font-weight: 600; }
+.app-header-nav a:hover { color: var(--link); text-decoration: none; }
+.app-header-avatar {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--primary-lighter);
+  color: var(--primary-dark) !important;
+  font-weight: 700;
+}
+.app-header-avatar:hover { color: var(--primary-dark) !important; }
+
 /* Every routed page's root div gets a centered reading column; the
-   full-bleed nav bars below break back out to the viewport edge. */
-#main > div {
+   full-bleed .project-nav below breaks back out to the viewport edge. */
+.page-content > div {
   max-width: 64rem;
   margin: 0 auto;
   padding: 0 2rem 3rem;
@@ -67,8 +120,8 @@ a:hover { color: var(--link-dark); text-decoration: underline; }
 
 p { margin: 0 0 1rem; }
 
-/* Full-width top bars, breaking out of #main's centered column. */
-.global-nav, .project-nav {
+/* Full-width sub-nav bar, breaking out of .page-content's centered column. */
+.project-nav {
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
@@ -78,14 +131,45 @@ p { margin: 0 0 1rem; }
   border-bottom: 1px solid var(--gray300);
   display: block;
 }
-.global-nav a, .project-nav a {
+.project-nav a {
   color: var(--gray700);
   font-weight: 600;
   text-decoration: none;
 }
-.global-nav a:hover, .project-nav a:hover {
+.project-nav a:hover {
   color: var(--link);
   text-decoration: none;
+}
+
+/* Full-bleed gradient banner at the top of the Discover page. */
+.discover-hero {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-bottom: 2.5rem;
+  padding: 3rem calc(50vw - 32rem + 2rem) 2.5rem;
+  background: linear-gradient(180deg, var(--gray200), var(--gray100));
+  text-align: center;
+}
+.discover-hero h1 { padding-top: 0; }
+.discover-hero .field {
+  max-width: 34rem;
+  margin: 1.5rem auto 0;
+  flex-direction: row;
+}
+.discover-hero .field input {
+  flex: 1;
+  border-radius: 999px 0 0 999px;
+  border-right: none;
+}
+.discover-hero .field button {
+  border-radius: 0 999px 999px 0;
+  background: var(--white);
+  color: var(--gray600);
+  border: 1px solid var(--gray400);
+  border-left: none;
+  text-transform: none;
+  font-weight: 400;
 }
 
 .login-page {
