@@ -4,8 +4,8 @@ body { font-family: system-ui, sans-serif; margin: 2rem; }
 .project-list { list-style: none; padding: 0; }
 .project-list li { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem; }
 .project-nav { margin: 1rem 0; }
-.member-list, .story-list, .issue-list, .sprint-list, .export-list { list-style: none; padding: 0; }
-.member-list li, .story-list li, .issue-list li, .sprint-list li, .export-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
+.member-list, .story-list, .issue-list, .sprint-list, .export-list, .role-points-list { list-style: none; padding: 0; }
+.member-list li, .story-list li, .issue-list li, .sprint-list li, .export-list li, .role-points-list li { border-bottom: 1px solid #eee; padding: 0.5rem 0; }
 .ref { color: #888; margin-right: 0.3rem; }
 .status-badge { color: #fff; border-radius: 4px; padding: 0.1rem 0.5rem; font-size: 0.8rem; margin-left: 0.5rem; }
 .kanban-board { display: flex; gap: 1rem; overflow-x: auto; }

@@ -436,6 +436,13 @@ pub struct UserStoryDetail {
     /// fail to deserialize. Writes always send the flat name-only form.
     #[serde(default)]
     pub tags: Vec<serde_json::Value>,
+    /// `{role_id: points_id}` for every computable role - taiga-back
+    /// auto-creates one `RolePoints` row per computable role when the
+    /// story is first saved (`UserStory.save()`), defaulting to the
+    /// project's `default_points`, so this is never missing an entry for
+    /// a role that actually estimates stories.
+    #[serde(default)]
+    pub points: std::collections::HashMap<String, Option<i64>>,
 }
 
 pub fn tag_name(tag: &serde_json::Value) -> String {
