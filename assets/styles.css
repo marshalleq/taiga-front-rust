@@ -282,3 +282,9 @@ button.danger:hover:not(:disabled) { background: #C32F45; }
   margin: 0.5rem 0;
 }
 .role-permission { font-size: 0.85rem; display: flex; align-items: center; gap: 0.3rem; }
+
+.task-section, .comment-section, .history-section, .epic-stories-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gray300);
+}
