@@ -580,7 +580,9 @@ pub struct CommentAuthor {
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Comment {
-    pub id: i64,
+    /// A UUID, not Taiga's usual numeric id - the history store assigns
+    /// these itself rather than reusing the resource's id sequence.
+    pub id: String,
     pub created_at: String,
     #[serde(default)]
     pub comment_html: String,
@@ -601,7 +603,8 @@ pub async fn list_comments(kind: &str, id: i64) -> Result<Vec<Comment>, ApiError
 /// just the comment feed already shown inline on the detail page.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct HistoryEntry {
-    pub id: i64,
+    /// A UUID, not Taiga's usual numeric id - same as `Comment::id`.
+    pub id: String,
     pub created_at: String,
     #[serde(default)]
     pub comment_html: String,
@@ -768,13 +771,19 @@ pub struct WebNotification {
     pub data: serde_json::Value,
 }
 
+#[derive(Debug, Deserialize)]
+struct WebNotificationPage {
+    objects: Vec<WebNotification>,
+}
+
 pub async fn list_notifications(only_unread: bool) -> Result<Vec<WebNotification>, ApiError> {
     let path = if only_unread {
         "/web-notifications?only_unread=true"
     } else {
         "/web-notifications"
     };
-    authed_get(path).await
+    let page: WebNotificationPage = authed_get(path).await?;
+    Ok(page.objects)
 }
 
 pub async fn mark_notification_read(id: i64) -> Result<(), ApiError> {
