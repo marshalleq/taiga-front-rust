@@ -160,7 +160,7 @@ fn DashboardItemList(items: Vec<(ItemKind, DashboardItem)>) -> Element {
                     if let Some(status) = &item.status_extra_info {
                         span {
                             class: "dashboard-item-status",
-                            style: "background: {status.color}",
+                            style: "background:{api::safe_css_color(&status.color)}",
                             "{status.name}"
                         }
                     }
