@@ -761,7 +761,8 @@ pub async fn update_my_profile(
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct WebNotification {
     pub id: i64,
-    pub event_type: String,
+    /// A numeric event code (assigned/mentioned/comment/...), not a string.
+    pub event_type: i64,
     pub created: String,
     pub read: Option<String>,
     /// Shape varies by `event_type` (assigned/mentioned/comment/...) — not
