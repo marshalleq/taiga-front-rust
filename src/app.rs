@@ -2,8 +2,8 @@ use dioxus::prelude::*;
 
 use crate::api;
 use crate::pages::{
-    backlog::Backlog, dashboard::Dashboard, discover::Discover, epics::EpicDetail,
-    epics::EpicList, issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login,
+    backlog::Backlog, dashboard::Dashboard, discover::Discover, epics::EpicDetail, epics::EpicList,
+    issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login,
     notifications::Notifications, profile::Profile, profile_timeline::ProfileTimeline,
     project_detail::ProjectDetail, project_settings::ProjectSettings, projects::Projects,
     search::Search, taskboard::Taskboard, timeline::Timeline, user_story_detail::UserStoryDetail,
