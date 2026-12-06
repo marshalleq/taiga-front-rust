@@ -21,11 +21,26 @@ Working today:
 - Attachments (multipart upload), tags, and per-role story-point estimation on user stories.
 - Project search, discover (browse public projects), per-user timeline, and a full history section (not just comments) on user stories and issues.
 - Runtime-configurable API URL via `TAIGA_API_URL` (same `conf.json` pattern as `taiga-front`, so the same image works against any backend).
-- Full CI: `cargo check` + `clippy -D warnings`, Docker build, smoke test, Trivy-gated (`anchore/scan-action`, high+, fixable only), weekly rebuild, GHCR publish — mirrors every other repo in this org.
+- Full CI gating every merge and publish — see "Testing & CI" below for exactly what runs and why.
 
 Not done, deliberately or still open — see `PLAN.md`'s Phase 4 checklist for the full list: grouping the Kanban board into swimlane rows (the swimlane *list* is admin-editable now, but the board itself doesn't group by it - a genuine layout change, not a missing endpoint), task custom fields (blocked - no task detail page), ownership transfer (blocked - needs a real email-token round trip), third-party repo integrations (deferred alongside the importers decision). The GitHub/Jira/Trello/Pivotal importers are a deliberate product-scope deferral, not a gap: they carry a real history of secret-leak CVEs, and whether to carry that surface forward at all is a decision still pending.
 
 Every request shape (required/optional fields, how `comment` added to a PATCH becomes a history entry, how `backlog_order`/`kanban_order`/taskboard `status` reorder or move server-side, which custom-attribute-values resource enforces `version` and which doesn't) was taken from reading `taiga-back`'s actual serializers, viewsets and services — not from a live request, since no running `taiga-back` or browser was available in any session so far. Treat it as compile-and-build verified (`cargo check`, `clippy -D warnings`, a Docker build, and the smoke test all pass), not UI-verified, until someone has clicked through it against a real backend.
+
+## Testing & CI
+
+Every change goes through the same pipeline ([`.github/workflows/docker-publish.yml`](.github/workflows/docker-publish.yml)) before it reaches `main`, and nothing is published to GHCR without passing all of it:
+
+1. **Lint the workflow itself** (`actionlint`) — catches a broken CI config before it can silently stop protecting anything else.
+2. **Compile and lint the actual Rust source** against the real `wasm32-unknown-unknown` target, inside a clean `rust:1-slim` container rather than a developer's own machine: `cargo check`, then `cargo clippy -- -D warnings` — every clippy warning fails the build, it's not a suggestion.
+3. **Build the real Docker image**, the same way it will ship. A run that can publish (a merge to `main`, the weekly rebuild, or a manual kick) always builds from scratch with no cache, specifically so a stale cached layer can never hide a base-image security fix from a published tag. A pull-request build, which is never published, is the only case allowed to use the cache, purely for speed.
+4. **Smoke-test the built image** by actually starting the container and hitting it over HTTP: confirms it serves the app shell, that `conf.json` carries a real `apiUrl`, and that the page's own JS bundle genuinely loads a `.wasm` file. This catches "it compiled but doesn't boot" failures a compile check alone can't see — see [`.github/scripts/smoke-test.sh`](.github/scripts/smoke-test.sh).
+5. **Scan the built image for vulnerabilities** (`anchore/scan-action`, Trivy-based) and fail the build on any high-or-critical CVE that has a fix available — a vulnerable base image doesn't pass just because the app code does.
+6. **Only then does it publish.** A separate job, gated on every step above passing, pushes the *exact* image artifact already built and tested — never a second, different rebuild — to `ghcr.io`, tagged both `latest` and with its commit SHA.
+
+On top of that, the **whole pipeline reruns every week** (Sundays, regardless of code changes), so a fix that lands in the upstream base image after the last release still gets picked up and republished without anyone having to notice and ask for it.
+
+One honest caveat: this is a private repo without GitHub branch protection turned on, so merging past a red run isn't technically blocked by GitHub itself — the discipline is that nothing in this project's history has ever merged without this pipeline going green first.
 
 ## Running it locally
 
