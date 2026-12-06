@@ -229,7 +229,12 @@ async fn authed_upload<T: serde::de::DeserializeOwned>(
 }
 
 pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
-    authed_get("/projects?member=me").await
+    // taiga-back's `member` filter maps straight onto a numeric user id
+    // (filter_fields = (("member", "members"), ...) in taiga/projects/api.py)
+    // - there's no "me" special case, so that literal just fails Django's
+    // int() conversion with a 400.
+    let me = get_my_profile().await?;
+    authed_get(&format!("/projects?member={}", me.id)).await
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
