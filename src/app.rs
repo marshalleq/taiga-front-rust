@@ -15,6 +15,7 @@ const CSS: Asset = asset!("/assets/styles.css");
 pub enum Route {
     #[route("/")]
     Login,
+    #[layout(GlobalHeader)]
     #[route("/projects")]
     Projects,
     #[route("/projects/:id")]
@@ -53,6 +54,42 @@ pub enum Route {
     Notifications,
     #[route("/discover")]
     Discover,
+}
+
+/// Shared top bar for every authenticated page (the login page opts out by
+/// sitting outside this layout in the Route enum above).
+#[component]
+fn GlobalHeader() -> Element {
+    let profile = use_resource(api::get_my_profile);
+    let initial = match &*profile.read() {
+        Some(Ok(p)) => p
+            .full_name
+            .chars()
+            .next()
+            .unwrap_or('?')
+            .to_uppercase()
+            .to_string(),
+        _ => "?".to_string(),
+    };
+
+    rsx! {
+        header { class: "app-header",
+            div { class: "app-header-inner",
+                Link { to: Route::Projects, class: "app-logo",
+                    span { class: "app-logo-mark", "T" }
+                    span { "Taiga" }
+                }
+                nav { class: "app-header-nav",
+                    Link { to: Route::Discover, "Discover" }
+                    Link { to: Route::Notifications, "Notifications" }
+                    Link { to: Route::Profile, class: "app-header-avatar", "{initial}" }
+                }
+            }
+        }
+        main { class: "page-content",
+            Outlet::<Route> {}
+        }
+    }
 }
 
 #[component]

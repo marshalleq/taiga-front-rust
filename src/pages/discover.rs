@@ -10,14 +10,16 @@ pub fn Discover() -> Element {
 
     rsx! {
         div { class: "discover-page",
-            h1 { "Discover public projects" }
-            div { class: "field",
-                input {
-                    placeholder: "Filter by name/tags/description...",
-                    value: "{query}",
-                    oninput: move |e| query.set(e.value()),
+            div { class: "discover-hero",
+                h1 { "Discover public projects" }
+                div { class: "field",
+                    input {
+                        placeholder: "Filter by name/tags/description...",
+                        value: "{query}",
+                        oninput: move |e| query.set(e.value()),
+                    }
+                    button { onclick: move |_| projects.restart(), "Search" }
                 }
-                button { onclick: move |_| projects.restart(), "Search" }
             }
             match &*projects.read() {
                 Some(Ok(list)) => rsx! { DiscoverList { projects: list.clone() } },
