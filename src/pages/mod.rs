@@ -1,4 +1,5 @@
 pub mod backlog;
+pub mod dashboard;
 pub mod discover;
 pub mod epics;
 pub mod issues;

@@ -76,6 +76,16 @@ pub struct Project {
     pub name: String,
     pub slug: String,
     pub description: String,
+    #[serde(default)]
+    pub is_private: bool,
+    #[serde(default)]
+    pub total_fans: i64,
+    #[serde(default)]
+    pub total_watchers: i64,
+    #[serde(default)]
+    pub members: Vec<i64>,
+    #[serde(default)]
+    pub logo_small_url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -234,7 +244,97 @@ pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
     // - there's no "me" special case, so that literal just fails Django's
     // int() conversion with a 400.
     let me = get_my_profile().await?;
-    authed_get(&format!("/projects?member={}", me.id)).await
+    authed_get(&format!(
+        "/projects?member={}&order_by=user_order&slight=true",
+        me.id
+    ))
+    .await
+}
+
+/// A row from the dashboard's assigned/watched feeds (`/epics`, `/userstories`,
+/// `/tasks`, `/issues` filtered by `assigned_to`/`assigned_users`/`watchers`).
+/// All four resources share this subset of fields.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DashboardItem {
+    pub id: i64,
+    #[serde(rename = "ref")]
+    pub ref_num: i64,
+    pub subject: String,
+    pub project: i64,
+    pub project_extra_info: DashboardProjectInfo,
+    #[serde(default)]
+    pub status_extra_info: Option<DashboardStatusInfo>,
+    pub modified_date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DashboardProjectInfo {
+    pub id: i64,
+    pub name: String,
+    pub slug: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct DashboardStatusInfo {
+    pub name: String,
+    #[serde(default)]
+    pub color: String,
+}
+
+pub async fn dashboard_assigned_epics(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/epics?assigned_to={user_id}&status__is_closed=false"
+    ))
+    .await
+}
+
+pub async fn dashboard_assigned_userstories(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/userstories?assigned_users={user_id}&dashboard=true&is_closed=false"
+    ))
+    .await
+}
+
+pub async fn dashboard_assigned_tasks(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/tasks?assigned_to={user_id}&status__is_closed=false"
+    ))
+    .await
+}
+
+pub async fn dashboard_assigned_issues(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/issues?assigned_to={user_id}&status__is_closed=false"
+    ))
+    .await
+}
+
+pub async fn dashboard_watched_epics(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/epics?status__is_closed=false&watchers={user_id}"
+    ))
+    .await
+}
+
+pub async fn dashboard_watched_userstories(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/userstories?dashboard=true&is_closed=false&watchers={user_id}"
+    ))
+    .await
+}
+
+pub async fn dashboard_watched_tasks(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/tasks?status__is_closed=false&watchers={user_id}"
+    ))
+    .await
+}
+
+pub async fn dashboard_watched_issues(user_id: i64) -> Result<Vec<DashboardItem>, ApiError> {
+    authed_get(&format!(
+        "/issues?status__is_closed=false&watchers={user_id}"
+    ))
+    .await
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

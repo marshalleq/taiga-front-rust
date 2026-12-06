@@ -16,7 +16,7 @@ pub fn Login() -> Element {
         pending.set(true);
         match api::login(&username.read(), &password.read()).await {
             Ok(_) => {
-                navigator().push(Route::Projects {});
+                navigator().push(Route::Dashboard {});
             }
             Err(e) => error.set(Some(e.0)),
         }
