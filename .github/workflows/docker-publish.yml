@@ -24,15 +24,40 @@ jobs:
   docker:
     name: docker
     runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.docs.outputs.only }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Lint workflow files
         run: docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:1.7.7
 
+      - name: Check whether this change touches anything besides docs
+        id: docs
+        run: |
+          # A schedule/workflow_dispatch run has no previous commit to diff
+          # against and always means a real rebuild, so it's never
+          # docs-only. A pull_request diffs against its base branch; a push
+          # diffs against the commit it replaces (unless this is the branch's
+          # very first push, all-zeros, which isn't docs-only either).
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            base="${{ github.event.before }}"
+          else
+            base=""
+          fi
+          if [ -n "$base" ] && ! git diff --name-only "$base" "${{ github.sha }}" | grep -qvE '\.md$'; then
+            echo "only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "only=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check and lint the Rust source
+        if: steps.docs.outputs.only != 'true'
         run: |
           docker run --rm -v "$PWD":/app -w /app rust:1-slim bash -c "
             rustup target add wasm32-unknown-unknown &&
@@ -43,6 +68,7 @@ jobs:
 
       - name: Decide whether this run trusts the build cache
         id: cache
+        if: steps.docs.outputs.only != 'true'
         run: |
           # Only a pull_request run may use the cache: it's never published,
           # so a stale cached layer there costs nothing but a slower smoke
@@ -58,8 +84,10 @@ jobs:
           fi
 
       - uses: docker/setup-buildx-action@v3
+        if: steps.docs.outputs.only != 'true'
 
       - name: Build image
+        if: steps.docs.outputs.only != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -72,9 +100,11 @@ jobs:
           load: true
 
       - name: Smoke test
+        if: steps.docs.outputs.only != 'true'
         run: .github/scripts/smoke-test.sh app:ci
 
       - name: Fail on high or critical vulnerabilities that have a fix
+        if: steps.docs.outputs.only != 'true'
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:
           image: app:ci
@@ -84,11 +114,11 @@ jobs:
           output-format: table
 
       - name: Keep the tested image for publishing
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: steps.docs.outputs.only != 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: docker save app:ci | gzip > image.tar.gz
 
       - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: steps.docs.outputs.only != 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           name: image
           path: image.tar.gz
@@ -97,7 +127,7 @@ jobs:
   # Publishes exactly the image that passed. Runs no third-party actions next to the write token.
   publish:
     needs: docker
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: needs.docker.outputs.docs_only != 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       packages: write
