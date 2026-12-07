@@ -1,13 +1,16 @@
 use dioxus::prelude::*;
 
 use crate::api;
-use crate::icons::{IconBell, IconChevronDown, IconCompass, IconFolder, IconHelpCircle};
+use crate::icons::{
+    IconBell, IconChevronDown, IconCollapse, IconCompass, IconEpics, IconFolder, IconHelpCircle,
+    IconIssues, IconKanban, IconScrum, IconSearch, IconSettings, IconTeam, IconWiki,
+};
 use crate::pages::{
     backlog::Backlog, dashboard::Dashboard, discover::Discover, epics::EpicDetail, epics::EpicList,
-    issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login,
+    issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login, new_project::NewProject,
     notifications::Notifications, profile::Profile, profile_timeline::ProfileTimeline,
-    project_detail::ProjectDetail, project_settings::ProjectSettings, projects::Projects,
-    search::Search, taskboard::Taskboard, timeline::Timeline, user_story_detail::UserStoryDetail,
+    project_detail::ProjectDetail, project_settings::ProjectSettings, project_team::ProjectTeam,
+    projects::Projects, search::Search, taskboard::Taskboard, user_story_detail::UserStoryDetail,
     wiki::WikiDetail, wiki::WikiList,
 };
 
@@ -22,34 +25,40 @@ pub enum Route {
     Dashboard,
     #[route("/projects")]
     Projects,
-    #[route("/projects/:id")]
+    #[route("/projects/new")]
+    NewProject,
+    #[nest("/projects/:id")]
+    #[layout(ProjectLayout)]
+    #[route("/")]
     ProjectDetail { id: i64 },
-    #[route("/projects/:id/timeline")]
-    Timeline { id: i64 },
-    #[route("/projects/:id/search")]
+    #[route("/search")]
     Search { id: i64 },
-    #[route("/projects/:id/backlog")]
+    #[route("/backlog")]
     Backlog { id: i64 },
-    #[route("/projects/:id/taskboard/:milestone_id")]
+    #[route("/taskboard/:milestone_id")]
     Taskboard { id: i64, milestone_id: i64 },
-    #[route("/projects/:id/kanban")]
+    #[route("/kanban")]
     Kanban { id: i64 },
-    #[route("/projects/:id/issues")]
+    #[route("/issues")]
     IssueList { id: i64 },
-    #[route("/projects/:id/issues/:issue_id")]
+    #[route("/issues/:issue_id")]
     IssueDetail { id: i64, issue_id: i64 },
-    #[route("/projects/:id/userstories/:us_id")]
+    #[route("/userstories/:us_id")]
     UserStoryDetail { id: i64, us_id: i64 },
-    #[route("/projects/:id/epics")]
+    #[route("/epics")]
     EpicList { id: i64 },
-    #[route("/projects/:id/epics/:epic_id")]
+    #[route("/epics/:epic_id")]
     EpicDetail { id: i64, epic_id: i64 },
-    #[route("/projects/:id/wiki")]
+    #[route("/wiki")]
     WikiList { id: i64 },
-    #[route("/projects/:id/wiki/:wiki_id")]
+    #[route("/wiki/:wiki_id")]
     WikiDetail { id: i64, wiki_id: i64 },
-    #[route("/projects/:id/settings")]
+    #[route("/team")]
+    ProjectTeam { id: i64 },
+    #[route("/settings")]
     ProjectSettings { id: i64 },
+    #[end_layout]
+    #[end_nest]
     #[route("/profile")]
     Profile,
     #[route("/profile/timeline/:id")]
@@ -232,6 +241,65 @@ fn GlobalHeader() -> Element {
         }
         main { class: "page-content",
             Outlet::<Route> {}
+        }
+    }
+}
+
+/// Shared left sidebar + content frame for every page scoped to one project
+/// (the project overview, Epics, Kanban, Issues, Wiki, Team, Settings...),
+/// mirroring the persistent project sidebar in real Taiga.
+#[component]
+fn ProjectLayout(id: i64) -> Element {
+    let project = use_resource(move || async move { api::get_project(id).await });
+    let mut collapsed = use_signal(|| false);
+
+    rsx! {
+        div { class: if collapsed() { "project-page sidebar-collapsed" } else { "project-page" },
+            aside { class: "project-sidebar",
+                match &*project.read() {
+                    Some(Ok(p)) => rsx! {
+                        Link { to: Route::ProjectDetail { id }, class: "project-sidebar-header",
+                            if let Some(url) = &p.logo_small_url {
+                                img { class: "project-sidebar-logo", src: "{url}", alt: "" }
+                            }
+                            span { class: "project-sidebar-name", "{p.name}" }
+                        }
+                        nav { class: "project-sidebar-nav",
+                            if p.is_epics_activated {
+                                Link { to: Route::EpicList { id }, IconEpics {} span { "Epics" } }
+                            }
+                            if p.is_backlog_activated {
+                                Link { to: Route::Backlog { id }, IconScrum {} span { "Backlog" } }
+                            }
+                            if p.is_kanban_activated {
+                                Link { to: Route::Kanban { id }, IconKanban {} span { "Kanban" } }
+                            }
+                            if p.is_issues_activated {
+                                Link { to: Route::IssueList { id }, IconIssues {} span { "Issues" } }
+                            }
+                        }
+                        div { class: "project-sidebar-bottom",
+                            Link { to: Route::Search { id }, IconSearch {} span { "Search" } }
+                            if p.is_wiki_activated {
+                                Link { to: Route::WikiList { id }, IconWiki {} span { "Wiki" } }
+                            }
+                            Link { to: Route::ProjectTeam { id }, IconTeam {} span { "Team" } }
+                            Link { to: Route::ProjectSettings { id }, IconSettings {} span { "Settings" } }
+                            button {
+                                class: "project-sidebar-collapse",
+                                onclick: move |_| collapsed.toggle(),
+                                IconCollapse {}
+                                span { "Collapse menu" }
+                            }
+                        }
+                    },
+                    Some(Err(e)) => rsx! { p { class: "error", "{e}" } },
+                    None => rsx! { p { "Loading..." } },
+                }
+            }
+            div { class: "project-main-area",
+                Outlet::<Route> {}
+            }
         }
     }
 }

@@ -316,6 +316,8 @@ a:hover { color: var(--link-dark); text-decoration: underline; }
 .project-card-title:hover { color: var(--link); }
 .project-card-lock { margin-left: 0.4rem; display: inline-flex; }
 .project-card-lock .icon { width: 0.9rem; height: 0.9rem; fill: var(--primary); }
+.project-card-badge { margin-left: 0.4rem; display: inline-flex; }
+.project-card-badge .icon { width: 0.9rem; height: 0.9rem; fill: var(--secondary); }
 .project-card-description {
   color: var(--gray700);
   font-size: 0.85rem;
@@ -339,27 +341,73 @@ a:hover { color: var(--link-dark); text-decoration: underline; }
 
 p { margin: 0 0 1rem; }
 
-/* Sub-nav bar, reaching out to the page's own edges via negative margin
+/* Project-scoped pages (overview, Epics, Kanban, Issues...) get a persistent
+   left sidebar, reaching out to the page's own edges via negative margin
    (the parent's horizontal padding is 2rem, see .page-content > div). */
-.project-nav {
-  margin: 0 -2rem 1.5rem;
-  padding: 1rem 2rem;
-  background: var(--gray200);
-  border-bottom: 1px solid var(--gray300);
-  display: block;
+.project-page {
+  display: flex;
+  align-items: flex-start;
+  margin: 0 -2rem -3rem;
+  min-height: calc(100vh - 4rem);
 }
-.project-nav a {
-  color: var(--gray700);
+.project-sidebar {
+  flex: 0 0 15rem;
+  background: var(--gray900);
+  color: var(--gray300);
+  min-height: calc(100vh - 4rem);
+  display: flex;
+  flex-direction: column;
+  padding: 1rem 0;
+}
+.sidebar-collapsed .project-sidebar { flex-basis: 3.5rem; }
+.sidebar-collapsed .project-sidebar-name,
+.sidebar-collapsed .project-sidebar-nav span,
+.sidebar-collapsed .project-sidebar-bottom span {
+  display: none;
+}
+.project-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1rem 1rem;
+  color: var(--white) !important;
+  font-weight: 700;
+}
+.project-sidebar-logo { width: 2rem; height: 2rem; border-radius: 4px; }
+.project-sidebar-nav, .project-sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+}
+.project-sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid var(--gray700);
+  padding-top: 0.5rem;
+}
+.project-sidebar-nav a, .project-sidebar-bottom a, .project-sidebar-collapse {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1rem;
+  color: var(--gray300) !important;
   font-weight: 600;
+  background: none;
+  border: none;
+  border-radius: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  width: 100%;
+  text-align: left;
+}
+.project-sidebar-nav a:hover, .project-sidebar-bottom a:hover, .project-sidebar-collapse:hover {
+  background: var(--gray800);
+  color: var(--white) !important;
   text-decoration: none;
 }
-.project-nav a:hover {
-  color: var(--link);
-  text-decoration: none;
-}
+.project-sidebar-nav .icon, .project-sidebar-bottom .icon { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.project-main-area { flex: 1 1 auto; padding: 2rem; min-width: 0; }
 
 /* Gradient banner at the top of the Discover page, reaching out to the
-   page's own edges the same way .project-nav does. */
+   page's own edges the same way .project-page does. */
 .discover-hero {
   margin: 0 -2rem 2.5rem;
   padding: 3rem 2rem 2.5rem;
@@ -452,8 +500,26 @@ button.danger:hover:not(:disabled) { background: #C32F45; }
   padding: 0.6rem 0.9rem;
 }
 
-.project-list { list-style: none; padding: 0; }
+.projects-page-header { display: flex; align-items: center; justify-content: space-between; }
+.projects-page-header h1 { padding-top: 0; }
+.new-project-btn {
+  display: inline-block;
+  background: var(--primary);
+  color: var(--white) !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.7rem 1.3rem;
+  border-radius: 4px;
+}
+.new-project-btn:hover { background: var(--primary-dark); text-decoration: none; }
+.projects-page-body { display: flex; gap: 2rem; align-items: flex-start; }
+.projects-page-body .help-area { flex: 0 0 16rem; color: var(--gray600); font-size: 0.9rem; }
+
+.project-list { list-style: none; padding: 0; flex: 1 1 auto; }
 .project-list li {
+  display: flex;
+  gap: 0.9rem;
   background: var(--white);
   border: 1px solid var(--gray300);
   border-radius: 6px;
@@ -461,9 +527,11 @@ button.danger:hover:not(:disabled) { background: #C32F45; }
   margin-bottom: 0.75rem;
   box-shadow: 0 1px 2px rgba(46, 52, 64, 0.05);
 }
-.project-list li p { margin: 0.3rem 0 0; color: var(--gray600); }
-
-.project-nav { margin-top: 0; }
+.project-list-logo { width: 3rem; height: 3rem; border-radius: 4px; object-fit: cover; }
+.project-list-name { display: inline-flex; align-items: center; font-weight: 700; }
+.project-list-icon { margin-left: 0.4rem; display: inline-flex; }
+.project-list-icon .icon { width: 0.9rem; height: 0.9rem; fill: var(--primary); }
+.project-list-info p { margin: 0.3rem 0 0; color: var(--gray600); }
 
 .member-list, .story-list, .issue-list, .sprint-list, .export-list, .role-points-list,
 .task-list, .comment-list, .epic-list, .epic-story-list, .wiki-page-list,
@@ -586,4 +654,71 @@ button.danger:hover:not(:disabled) { background: #C32F45; }
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--gray300);
+}
+
+/* Project overview (the home page reached via the sidebar's own logo/name
+   link): center content plus a right-hand team panel. */
+.project-overview { display: flex; gap: 2rem; align-items: flex-start; }
+.project-overview-main { flex: 1 1 auto; min-width: 0; }
+.project-overview-header { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.project-overview-logo { width: 3.5rem; height: 3.5rem; border-radius: 6px; object-fit: cover; }
+.project-overview-title {
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+.project-overview-lock { margin-left: 0.5rem; display: inline-flex; }
+.project-overview-lock .icon { width: 1rem; height: 1rem; fill: var(--primary); }
+.project-overview-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--gray600);
+  font-size: 0.9rem;
+}
+.project-overview-stat .icon { width: 1rem; height: 1rem; }
+.project-overview-description { color: var(--gray700); }
+
+.project-team-panel { flex: 0 0 14rem; }
+.project-team-panel h2 { margin-top: 0; }
+.project-team-avatars { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.member-avatar {
+  position: relative;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  overflow: visible;
+  background: var(--gray300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.member-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.member-avatar .icon { width: 1.4rem; height: 1.4rem; fill: var(--gray600); }
+.member-avatar-badge {
+  position: absolute;
+  bottom: -0.2rem;
+  right: -0.2rem;
+  display: inline-flex;
+  background: var(--white);
+  border-radius: 50%;
+  padding: 0.1rem;
+}
+.member-avatar-badge .icon { width: 0.9rem; height: 0.9rem; fill: var(--secondary); }
+
+.project-team-page .member-list li { display: flex; align-items: center; gap: 0.75rem; }
+.member-role { margin-left: auto; color: var(--gray600); font-size: 0.85rem; }
+
+.new-project-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 30rem;
 }
