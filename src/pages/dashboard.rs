@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::{self, DashboardItem, Project};
 use crate::app::Route;
-use crate::icons::{IconLike, IconPrivate, IconTeam, IconUser, IconWatch};
+use crate::icons::{IconBadge, IconLike, IconPrivate, IconTeam, IconUser, IconWatch};
 
 #[derive(Clone, Copy, PartialEq)]
 enum ItemKind {
@@ -267,7 +267,7 @@ fn ProjectCard(project: Project) -> Element {
                 }
                 Link { to: Route::ProjectDetail { id: project.id }, class: "project-card-title",
                     "{project.name}"
-                    if project.is_private { span { class: "project-card-lock", title: "Private project", IconPrivate {} } }
+                    if project.i_am_owner { span { class: "project-card-badge", title: "Project Owner", IconBadge {} } }
                 }
             }
             p { class: "project-card-description", "{project.description}" }
@@ -275,6 +275,7 @@ fn ProjectCard(project: Project) -> Element {
                 span { title: "Fans", IconLike {} "{project.total_fans}" }
                 span { title: "Watchers", IconWatch {} "{project.total_watchers}" }
                 span { title: "Members", IconTeam {} "{project.members.len()}" }
+                if project.is_private { span { class: "project-card-lock", title: "Private project", IconPrivate {} } }
             }
         }
     }

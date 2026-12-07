@@ -86,6 +86,8 @@ pub struct Project {
     pub members: Vec<i64>,
     #[serde(default)]
     pub logo_small_url: Option<String>,
+    #[serde(default)]
+    pub i_am_owner: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -251,6 +253,32 @@ pub async fn list_projects() -> Result<Vec<Project>, ApiError> {
     .await
 }
 
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ProjectTemplate {
+    pub id: i64,
+    pub name: String,
+    pub description: String,
+}
+
+pub async fn list_project_templates() -> Result<Vec<ProjectTemplate>, ApiError> {
+    authed_get("/project-templates").await
+}
+
+pub async fn create_project(
+    name: &str,
+    description: &str,
+    is_private: bool,
+    creation_template: i64,
+) -> Result<Project, ApiError> {
+    let body = serde_json::json!({
+        "name": name,
+        "description": description,
+        "is_private": is_private,
+        "creation_template": creation_template,
+    });
+    authed_post("/projects", &body).await
+}
+
 /// A row from the dashboard's assigned/watched feeds (`/epics`, `/userstories`,
 /// `/tasks`, `/issues` filtered by `assigned_to`/`assigned_users`/`watchers`).
 /// All four resources share this subset of fields.
@@ -353,6 +381,13 @@ pub struct Membership {
     pub id: i64,
     pub full_name_display: String,
     pub role_name: Option<String>,
+    #[serde(default)]
+    pub photo: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct ProjectOwner {
+    pub id: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -407,6 +442,25 @@ pub struct ProjectDetail {
     pub userstories_csv_uuid: Option<String>,
     pub tasks_csv_uuid: Option<String>,
     pub issues_csv_uuid: Option<String>,
+    #[serde(default)]
+    pub logo_small_url: Option<String>,
+    #[serde(default)]
+    pub i_am_owner: bool,
+    #[serde(default)]
+    pub total_fans: i64,
+    #[serde(default)]
+    pub total_watchers: i64,
+    pub owner: ProjectOwner,
+    #[serde(default)]
+    pub is_backlog_activated: bool,
+    #[serde(default)]
+    pub is_kanban_activated: bool,
+    #[serde(default)]
+    pub is_issues_activated: bool,
+    #[serde(default)]
+    pub is_epics_activated: bool,
+    #[serde(default)]
+    pub is_wiki_activated: bool,
 }
 
 pub async fn get_project(id: i64) -> Result<ProjectDetail, ApiError> {
