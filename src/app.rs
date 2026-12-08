@@ -3,15 +3,15 @@ use dioxus::prelude::*;
 use crate::api;
 use crate::icons::{
     IconBell, IconChevronDown, IconCollapse, IconCompass, IconEpics, IconFolder, IconHelpCircle,
-    IconIssues, IconKanban, IconScrum, IconSearch, IconSettings, IconTeam, IconWiki,
+    IconIssues, IconKanban, IconScrum, IconSearch, IconSettings, IconTeam, IconTimeline, IconWiki,
 };
 use crate::pages::{
     backlog::Backlog, dashboard::Dashboard, discover::Discover, epics::EpicDetail, epics::EpicList,
     issues::IssueDetail, issues::IssueList, kanban::Kanban, login::Login, new_project::NewProject,
     notifications::Notifications, profile::Profile, profile_timeline::ProfileTimeline,
-    project_detail::ProjectDetail, project_settings::ProjectSettings, project_team::ProjectTeam,
-    projects::Projects, search::Search, taskboard::Taskboard, user_story_detail::UserStoryDetail,
-    wiki::WikiDetail, wiki::WikiList,
+    project_detail::ProjectDetail, project_detail::Timeline, project_settings::ProjectSettings,
+    project_team::ProjectTeam, projects::Projects, search::Search, taskboard::Taskboard,
+    user_story_detail::UserStoryDetail, wiki::WikiDetail, wiki::WikiList,
 };
 
 const CSS: Asset = asset!("/assets/styles.css");
@@ -31,6 +31,8 @@ pub enum Route {
     #[layout(ProjectLayout)]
     #[route("/")]
     ProjectDetail { id: i64 },
+    #[route("/timeline")]
+    Timeline { id: i64 },
     #[route("/search")]
     Search { id: i64 },
     #[route("/backlog")]
@@ -265,6 +267,7 @@ fn ProjectLayout(id: i64) -> Element {
                             span { class: "project-sidebar-name", "{p.name}" }
                         }
                         nav { class: "project-sidebar-nav",
+                            Link { to: Route::Timeline { id }, IconTimeline {} span { "Timeline" } }
                             if p.is_epics_activated {
                                 Link { to: Route::EpicList { id }, IconEpics {} span { "Epics" } }
                             }

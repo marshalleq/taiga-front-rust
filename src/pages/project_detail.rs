@@ -26,6 +26,14 @@ pub fn ProjectDetail(id: i64) -> Element {
     }
 }
 
+/// Real Taiga's `/project/:slug/timeline` is the same template as the bare
+/// project page (`project.jade` renders both; only the active nav section
+/// differs), so this is a thin alias rather than a separate view.
+#[component]
+pub fn Timeline(id: i64) -> Element {
+    rsx! { ProjectDetail { id } }
+}
+
 #[component]
 fn ProjectOverview(
     project: ProjectDetailData,
