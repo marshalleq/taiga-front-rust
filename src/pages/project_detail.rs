@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 
 use crate::api::{self, Membership, ProjectDetail as ProjectDetailData, TimelineEntry};
 use crate::icons::{IconBadge, IconLike, IconPrivate, IconUser, IconWatch};
+use crate::timeline::TimelineList;
 
 #[component]
 pub fn ProjectDetail(id: i64) -> Element {
@@ -67,23 +68,6 @@ fn ProjectOverview(
                     for m in project.members {
                         MemberAvatar { member: m, owner_id: project.owner.id }
                     }
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn TimelineList(entries: Vec<TimelineEntry>) -> Element {
-    if entries.is_empty() {
-        return rsx! { p { "Nothing has happened here yet." } };
-    }
-    rsx! {
-        ul { class: "timeline-list",
-            for e in entries {
-                li { key: "{e.id}",
-                    span { class: "event-type", "{e.event_type}" }
-                    " \u{b7} {e.created}"
                 }
             }
         }

@@ -550,6 +550,11 @@ pub struct TimelineEntry {
     pub id: i64,
     pub event_type: String,
     pub created: String,
+    /// Loosely typed on purpose: its shape depends on `event_type` (the
+    /// affected object sits under a key named after it - "task", "epic",
+    /// "userstory"... - alongside `user` and, for a change event,
+    /// `values_diff`). See `timeline::summarize` for how it's read.
+    pub data: serde_json::Value,
 }
 
 pub async fn get_project_timeline(project_id: i64) -> Result<Vec<TimelineEntry>, ApiError> {
