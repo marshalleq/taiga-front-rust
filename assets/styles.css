@@ -553,6 +553,26 @@ button.danger:hover:not(:disabled) { background: #C32F45; }
   background: var(--gray100);
 }
 
+.timeline-row { display: flex; align-items: flex-start; gap: 0.6rem; }
+.timeline-avatar {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--gray300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.timeline-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.timeline-avatar .icon { width: 1.1rem; height: 1.1rem; fill: var(--gray600); }
+.timeline-body { flex: 1; line-height: 1.5; }
+.timeline-user { font-weight: 600; }
+.timeline-date { color: var(--gray600); font-size: 0.85rem; }
+.timeline-link { color: var(--secondary); text-decoration: none; }
+.timeline-link:hover { text-decoration: underline; }
+
 .ref { color: var(--gray600); margin-right: 0.3rem; font-weight: 600; }
 
 .status-badge {
